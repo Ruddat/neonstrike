@@ -1,12 +1,13 @@
 import { CONFIG } from './config.js';
 import { state } from './state.js';
-import { keys, mouse, touch } from './input.js';
+import { keys, mouse, touch, gamepad } from './input.js';
 import { clamp } from './utils.js';
 import { assets } from './assets.js';
 import { updatePlayerPowerTimers } from './powerups.js';
 import { audio } from './audio.js';
 import { spawnThrustParticle } from './effects.js';
-import { spawnExplosion } from './effects.js';
+import { spawnExplosion, spawnShockwave, spawnScorePopup, getGlowSprite, hitStop } from './effects.js';
+import { PLAYER_CORE_RADIUS } from './collisions.js';
 import {
     isVertical,
     playerStartX, playerStartY,
@@ -42,12 +43,19 @@ export function updatePlayer(dt) {
     let dx = 0;
     let dy = 0;
 
-    if (touch.joyActive) {
+    // FOKUS-MODUS (Shift / Gamepad-Schultertaste): langsamer + Hitbox sichtbar
+    player.focus = keys.has('ShiftLeft') || keys.has('ShiftRight') || gamepad.focus;
+    const moveSpeed = player.speed * (player.focus ? 0.45 : 1);
+
+    if (gamepad.connected && (gamepad.x !== 0 || gamepad.y !== 0)) {
+        player.x += gamepad.x * moveSpeed * dt;
+        player.y += gamepad.y * moveSpeed * dt;
+    } else if (touch.joyActive) {
         // Touch: Virtueller Joystick
         dx = touch.joyX;
         dy = touch.joyY;
-        player.x += dx * player.speed * dt;
-        player.y += dy * player.speed * dt;
+        player.x += dx * moveSpeed * dt;
+        player.y += dy * moveSpeed * dt;
     } else if (mouse.inside) {
         const followSpeed = 12;
         player.x += (mouse.x - player.x) * Math.min(1, followSpeed * dt);
@@ -64,8 +72,8 @@ export function updatePlayer(dt) {
             dy /= length;
         }
 
-        player.x += dx * player.speed * dt;
-        player.y += dy * player.speed * dt;
+        player.x += dx * moveSpeed * dt;
+        player.y += dy * moveSpeed * dt;
     }
 
     // Richtungabhaengige Begrenzung
@@ -86,7 +94,7 @@ export function updatePlayer(dt) {
     }
 
     // Feuern: Touch-Button ODER Maus/Keyboard
-    if ((touch.fire || mouse.left || keys.has('Space') || keys.has('KeyJ')) && player.cooldown <= 0) {
+    if ((touch.fire || mouse.left || keys.has('Space') || keys.has('KeyJ') || gamepad.fire) && player.cooldown <= 0) {
         fireBullet();
         // Overdrive: doppelte Feuerrate
         const overdriveBonus = state.overdrive ? 0.5 : 1;
@@ -95,7 +103,7 @@ export function updatePlayer(dt) {
 
     // Bombe: Touch-Button ODER Maus/Keyboard
     if (
-        (touch.bomb || mouse.right || keys.has('KeyK')) &&
+        (touch.bomb || mouse.right || keys.has('KeyK') || gamepad.bomb) &&
         player.bombs > 0 &&
         player.bombCooldown <= 0
     ) {
@@ -103,7 +111,7 @@ export function updatePlayer(dt) {
     }
 
     // Shield-Bash: Taste E (nur wenn Schild aktiv und Cooldown bereit)
-    if ((keys.has('KeyE') || touch.shieldBash) &&
+    if ((keys.has('KeyE') || touch.shieldBash || gamepad.bash) &&
         player.shieldTimer > 0 &&
         player.shieldBashCooldown <= 0 &&
         !player.shieldBashActive) {
@@ -371,13 +379,26 @@ function triggerBomb() {
     audio.playSfx('bomb');
     player.bombs--;
     player.bombCooldown = 2.5;
+    player.invulnerable = Math.max(player.invulnerable, 1.0);
 
     state.screenFlash = 1;
     state.screenShake = 28;
+    hitStop(0.08);
 
+    // Schockwellen vom Schiff aus
+    spawnShockwave(player.x, player.y, 1100, '250, 204, 21', 0.8);
+    spawnShockwave(player.x, player.y, 700, '249, 115, 22', 0.6);
+
+    // Gegner explodieren sichtbar statt einfach zu verschwinden
+    let shown = 0;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
         const enemy = state.enemies[i];
         state.score += enemy.points;
+        if (shown < 12) {
+            spawnExplosion(enemy.x, enemy.y, enemy.type === 'heavy' ? 1.3 : 0.9);
+            spawnScorePopup(enemy.x, enemy.y - 10, enemy.points, '#fde68a');
+            shown++;
+        }
         state.enemies.splice(i, 1);
     }
 
@@ -505,6 +526,26 @@ export function drawPlayer(ctx) {
                 ctx.fill();
             }
         }
+
+        // Hitbox-Kern: im Fokus-Modus deutlich, sonst dezent sichtbar
+        const baseAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = baseAlpha * (player.focus ? 1 : 0.55);
+        if (player.focus) {
+            const spin = performance.now() * 0.004;
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.7)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, PLAYER_CORE_RADIUS + 9, spin, spin + Math.PI * 1.4);
+            ctx.stroke();
+        }
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, 0, PLAYER_CORE_RADIUS * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = baseAlpha;
 
         // Weapon Level Glow (ohne shadowBlur)
         if (player.weaponLevel >= 3) {
@@ -681,17 +722,21 @@ export function drawBullets(ctx) {
             ctx.save();
             ctx.translate(bullet.x, bullet.y);
 
+            // Weicher additiver Neon-Glow statt eckigem Kasten
+            const glow = getGlowSprite('250, 170, 40');
+            ctx.globalCompositeOperation = 'lighter';
             if (vert) {
                 // Vertikal: Laser-Sprite 90° gegen UZS drehen (nach oben fliegend)
                 ctx.rotate(-Math.PI / 2);
-                // Glow
-                ctx.fillStyle = 'rgba(250, 204, 21, 0.15)';
-                ctx.fillRect(-26, -12, 52, 24);
+                ctx.globalAlpha = 0.55;
+                ctx.drawImage(glow, -30, -16, 60, 32);
+                ctx.globalAlpha = 1;
                 ctx.drawImage(laser, -24, -8, 48, 16);
             } else {
                 // Horizontal: normal
-                ctx.fillStyle = 'rgba(250, 204, 21, 0.15)';
-                ctx.fillRect(-18, -12, 52, 24);
+                ctx.globalAlpha = 0.55;
+                ctx.drawImage(glow, -22, -16, 60, 32);
+                ctx.globalAlpha = 1;
                 ctx.drawImage(laser, -16, -8, 48, 16);
             }
 

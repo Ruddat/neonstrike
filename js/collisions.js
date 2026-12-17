@@ -2,7 +2,16 @@ import { state } from './state.js';
 import { clamp } from './utils.js';
 import { maybeDropPowerup } from './powerups.js';
 import { damageBoss, startBossWarning } from './boss.js';
-import { spawnExplosion, spawnHitSpark, spawnComboText } from './effects.js';
+import { spawnExplosion, spawnHitSpark, spawnComboText, spawnScorePopup, spawnShockwave, spawnGrazeSpark, hitStop } from './effects.js';
+import { audio } from './audio.js';
+
+// Kleine, faire Hitbox (Shmup-Standard): nur der Cockpit-Kern zaehlt bei Kugeln.
+export const PLAYER_CORE_RADIUS = 9;
+// Koerper-Kollision mit Gegnern etwas groesser als der Kern, aber kleiner als das Sprite.
+const PLAYER_BODY_W = 44;
+const PLAYER_BODY_H = 22;
+// Kugeln, die naeher als dieser Abstand vorbeifliegen, zaehlen als "Graze".
+const GRAZE_RADIUS = 38;
 import { addBombFragment } from './main.js';
 
 export function updateCollisions() {
@@ -74,6 +83,13 @@ function handlePlayerBulletsVsEnemies() {
                     // Score mit Multiplier
                     const points = enemy.points * state.comboMultiplier;
                     state.score += points;
+                    spawnScorePopup(enemy.x, enemy.y - 10, points,
+                        state.comboMultiplier >= 3 ? '#facc15' : state.comboMultiplier === 2 ? '#fde68a' : '#f8fafc');
+
+                    // Kurzer Hit-Stop bei dicken Brocken gibt den Kills Wucht
+                    if (enemy.type === 'heavy' || enemy.type === 'wobble') {
+                        hitStop(0.05);
+                    }
                     state.killsThisStage++;
                     state.waveKills++;
 
@@ -134,15 +150,15 @@ function handleEnemiesVsPlayer() {
             // Circle-circle collision for round enemies
             const dx = player.x - enemy.x;
             const dy = player.y - enemy.y;
-            const playerR = 24;
+            const playerR = 16;
             const enemyR = enemy.w / 2;
             hit = dx * dx + dy * dy < (playerR + enemyR) * (playerR + enemyR);
         } else {
             hit = rectsOverlap(
-                player.x - 30,
-                player.y - 18,
-                60,
-                36,
+                player.x - PLAYER_BODY_W / 2,
+                player.y - PLAYER_BODY_H / 2,
+                PLAYER_BODY_W,
+                PLAYER_BODY_H,
                 enemy.x - enemy.w / 2,
                 enemy.y - enemy.h / 2,
                 enemy.w,
@@ -174,21 +190,32 @@ function handleEnemyBulletsVsPlayer() {
 
     for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
         const bullet = state.enemyBullets[i];
+        const dx = bullet.x - player.x;
+        const dy = bullet.y - player.y;
+        const distSq = dx * dx + dy * dy;
 
-        if (
-            circleRect(
-                bullet.x,
-                bullet.y,
-                bullet.r,
-                player.x - 30,
-                player.y - 18,
-                60,
-                36
-            )
-        ) {
+        const hitR = bullet.r + PLAYER_CORE_RADIUS;
+        if (distSq < hitR * hitR) {
             state.enemyBullets.splice(i, 1);
             damagePlayer();
             break;
+        }
+
+        // GRAZE: knapp vorbei = Bonuspunkte + haelt die Combo am Leben
+        if (!bullet.grazed) {
+            const grazeR = bullet.r + GRAZE_RADIUS;
+            if (distSq < grazeR * grazeR) {
+                bullet.grazed = true;
+                state.grazeCount = (state.grazeCount || 0) + 1;
+                const grazePoints = 10 * state.comboMultiplier;
+                state.score += grazePoints;
+                state.grazeFlash = 1;
+                if (state.comboTimer > 0) {
+                    state.comboTimer = Math.min(2.0, state.comboTimer + 0.3);
+                }
+                spawnGrazeSpark(player.x + dx * 0.5, player.y + dy * 0.5);
+                audio.playGraze();
+            }
         }
     }
 }
@@ -223,33 +250,63 @@ function handlePlayerBulletsVsBoss() {
 }
 
 
-function damagePlayer() {
+export function damagePlayer() {
+    const player = state.player;
+
     // Combo wird bei Treffer zurueckgesetzt
     state.comboCount = 0;
     state.comboMultiplier = 1;
     state.comboTimer = 0;
 
-    if (state.player.shieldTimer > 0) {
-        state.player.shieldTimer = 0;
-        state.player.invulnerable = 1.2;
+    if (player.shieldTimer > 0) {
+        player.shieldTimer = 0;
+        player.invulnerable = 1.2;
         state.screenFlash = 0.35;
         state.screenShake = 10;
+        spawnShockwave(player.x, player.y, 160, '34, 197, 94', 0.4);
+        audio.playSfx('hit');
+        clearBulletsAround(player.x, player.y, 140);
+        hitStop(0.06);
         return;
     }
 
     // Waffen-Level verliert 1 Stufe bei Tod (Katakis-Style)
-    state.player.lives--;
-    state.player.invulnerable = 1.5;
+    player.lives--;
+    player.invulnerable = 2.0;
+
+    // Deutliches Feedback: Explosion, Schockwelle, Sound, kurzer Freeze
+    audio.playSfx('hit', { volume: 1.4 });
+    spawnExplosion(player.x, player.y, 1.3);
+    spawnShockwave(player.x, player.y, 260, '248, 113, 113', 0.6);
+    state.screenFlash = Math.max(state.screenFlash, 0.7);
+    state.screenShake = Math.max(state.screenShake, 22);
+    hitStop(0.18);
+
+    // Gnaden-Radius: Kugeln um den Spieler herum verschwinden
+    clearBulletsAround(player.x, player.y, 260);
 
     // Weapon Downgrade bei Tod
-    if (state.player.weaponLevel > 1) {
-        state.player.weaponLevel--;
+    if (player.weaponLevel > 1) {
+        player.weaponLevel--;
     }
 
-    if (state.player.lives <= 0) {
-        state.player.lives = 0;
+    if (player.lives <= 0) {
+        player.lives = 0;
         state.gameOver = true;
         state.running = false;
+    }
+}
+
+function clearBulletsAround(x, y, radius) {
+    const rr = radius * radius;
+    for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const b = state.enemyBullets[i];
+        const dx = b.x - x;
+        const dy = b.y - y;
+        if (dx * dx + dy * dy < rr) {
+            spawnHitSpark(b.x, b.y);
+            state.enemyBullets.splice(i, 1);
+        }
     }
 }
 

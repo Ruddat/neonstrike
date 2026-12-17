@@ -45,6 +45,79 @@ export function isMobile() {
 
 let pausePressed = false;
 let fullscreenPressed = false;
+let mutePressed = false;
+
+// ===================== GAMEPAD =====================
+// Standard-Mapping (Xbox/PlayStation): A/Kreuz = Feuer, B/Kreis = Bombe,
+// X/Quadrat = Shield-Bash, LB/RB/LT = Fokus, Start = Pause.
+export const gamepad = {
+    connected: false,
+    x: 0,
+    y: 0,
+    fire: false,
+    bomb: false,
+    bash: false,
+    focus: false,
+};
+let prevStart = false;
+let prevSelect = false;
+const DEADZONE = 0.22;
+
+export function pollGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let pad = null;
+    for (const p of pads) {
+        if (p && p.connected) { pad = p; break; }
+    }
+
+    if (!pad) {
+        gamepad.connected = false;
+        gamepad.x = gamepad.y = 0;
+        gamepad.fire = gamepad.bomb = gamepad.bash = gamepad.focus = false;
+        return;
+    }
+
+    gamepad.connected = true;
+    const btn = (i) => Boolean(pad.buttons[i] && pad.buttons[i].pressed);
+
+    let x = pad.axes[0] || 0;
+    let y = pad.axes[1] || 0;
+    if (Math.hypot(x, y) < DEADZONE) { x = 0; y = 0; }
+
+    // D-Pad uebersteuert den Stick
+    if (btn(14)) x = -1;
+    if (btn(15)) x = 1;
+    if (btn(12)) y = -1;
+    if (btn(13)) y = 1;
+
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+
+    gamepad.x = x;
+    gamepad.y = y;
+    gamepad.fire = btn(0) || btn(7);
+    gamepad.bomb = btn(1);
+    gamepad.bash = btn(2);
+    gamepad.focus = btn(4) || btn(5) || btn(6);
+
+    if (x !== 0 || y !== 0) mouse.inside = false;
+
+    const start = btn(9);
+    if (start && !prevStart) pausePressed = true;
+    prevStart = start;
+
+    const select = btn(8);
+    if (select && !prevSelect) mutePressed = true;
+    prevSelect = select;
+}
+
+export function consumeMute() {
+    if (mutePressed) {
+        mutePressed = false;
+        return true;
+    }
+    return false;
+}
 
 export function consumePause() {
     if (pausePressed) {
@@ -107,6 +180,16 @@ export function initInput(canvas) {
         if (event.code === 'KeyF') {
             fullscreenPressed = true;
             event.preventDefault();
+        }
+
+        if (event.code === 'KeyM' && !event.repeat) {
+            mutePressed = true;
+        }
+
+        // Tastatur-Bewegung hat Vorrang vor der Maus: sonst ignoriert das
+        // Spiel WASD, sobald der Mauszeiger ueber dem Canvas liegt.
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
+            mouse.inside = false;
         }
     });
 

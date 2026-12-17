@@ -119,6 +119,17 @@ A proper Amiga-era intro sequence with:
 - Scrolling credit text ("THE FOX — FOUNDER OF CROSSBONES — INTRO MAKER OF FUZION CREW FRANCE")
 - CRT scanlines and vignette effect
 
+### Fair Hitbox, Focus Mode & Graze
+- Only the glowing **cockpit core** counts for bullet hits (shmup standard), the big sprite is cosmetic
+- Hold **Shift** for **Focus Mode**: 45 % speed and a clearly visible hitbox for threading bullet patterns
+- **Graze**: bullets that fly just past your core give `10 × combo` points and keep your combo alive (counter in the HUD)
+
+### Game Feel
+- Hit-stop on player hits, heavy kills and bombs
+- Player hits: explosion, shockwave, hit sound and a mercy radius that clears nearby bullets
+- Bombs blow enemies up visibly with a double shockwave and score popups
+- Floating `+points` on every kill, soft additive neon glow on lasers, bright cores on enemy bullets
+
 ---
 
 ## 🕹️ Controls
@@ -129,11 +140,25 @@ A proper Amiga-era intro sequence with:
 | WASD / Arrow Keys | Move |
 | Space / J | Fire |
 | K | Bomb |
+| E | Shield-Bash (with active shield) |
+| Shift | Focus Mode (slow + visible hitbox) |
 | P | Pause |
+| M | Sound on/off (remembered) |
 | F | Fullscreen |
-| Mouse Move | Ship follows cursor |
+| Mouse Move | Ship follows cursor (keyboard movement takes over again) |
 | Left Click | Fire |
 | Right Click | Bomb |
+
+### Gamepad
+| Button | Action |
+|--------|--------|
+| Left Stick / D-Pad | Move |
+| A / Cross, RT | Fire |
+| B / Circle | Bomb |
+| X / Square | Shield-Bash |
+| LB / RB / LT | Focus Mode |
+| Start | Pause |
+| Back / Select | Sound on/off |
 
 ### Mobile / Touch
 | Input | Action |

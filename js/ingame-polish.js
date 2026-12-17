@@ -318,6 +318,13 @@ function drawCleanHud() {
     label('HI-SCORE', CONFIG.width - 62, 34, 'right', 15);
     value(String(state.highscore || 0).padStart(7, '0'), CONFIG.width - 62, 56, 'right', 20, 'rgba(248,250,252,.9)');
 
+    // GRAZE-Zaehler (knapp ausgewichene Kugeln)
+    const grazeGlow = state.grazeFlash || 0;
+    drawPanel(CONFIG.width - 250, 94, 206, 40, 0.50 + grazeGlow * 0.2);
+    label('GRAZE', CONFIG.width - 230, 106, 'left', 13, grazeGlow > 0 ? '#67e8f9' : '#94a3b8');
+    value(String(state.grazeCount || 0).padStart(4, '0'), CONFIG.width - 62, 103, 'right', 18,
+        grazeGlow > 0 ? `rgba(103, 232, 249, ${0.6 + grazeGlow * 0.4})` : 'rgba(248,250,252,.85)');
+
     drawPanel(CONFIG.width - 278, CONFIG.height - 118, 234, 82, 0.54);
     label(`LEVEL ${stage.level}/99`, CONFIG.width - 62, CONFIG.height - 98, 'right', 20);
     value(stage.name.toUpperCase(), CONFIG.width - 62, CONFIG.height - 66, 'right', 14, 'rgba(248,250,252,.82)');

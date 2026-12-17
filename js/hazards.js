@@ -5,6 +5,7 @@ import { getStageModifiers } from './stage-modifiers.js';
 import { isVertical } from './direction.js';
 import { startBossWarning } from './boss.js';
 import { spawnExplosion, spawnHitSpark } from './effects.js';
+import { damagePlayer, PLAYER_CORE_RADIUS } from './collisions.js';
 
 const asteroids = [];
 const laserGates = [];
@@ -103,32 +104,7 @@ function circleHit(ax, ay, ar, bx, by, br) {
 }
 
 function damagePlayerFromHazard() {
-    state.comboCount = 0;
-    state.comboMultiplier = 1;
-    state.comboTimer = 0;
-
-    if (state.player.shieldTimer > 0) {
-        state.player.shieldTimer = 0;
-        state.player.invulnerable = 1.2;
-        state.screenFlash = Math.max(state.screenFlash, 0.35);
-        state.screenShake = Math.max(state.screenShake, 10);
-        return;
-    }
-
-    state.player.lives--;
-    state.player.invulnerable = 1.5;
-    state.screenFlash = Math.max(state.screenFlash, 0.45);
-    state.screenShake = Math.max(state.screenShake, 14);
-
-    if (state.player.weaponLevel > 1) {
-        state.player.weaponLevel--;
-    }
-
-    if (state.player.lives <= 0) {
-        state.player.lives = 0;
-        state.gameOver = true;
-        state.running = false;
-    }
+    damagePlayer();
 }
 
 function splitAsteroid(asteroid) {
@@ -250,7 +226,7 @@ function checkPlayerAsteroidCollision() {
     const player = state.player;
     for (let i = asteroids.length - 1; i >= 0; i--) {
         const asteroid = asteroids[i];
-        if (!circleHit(player.x, player.y, 26, asteroid.x, asteroid.y, asteroid.r * 0.78)) continue;
+        if (!circleHit(player.x, player.y, PLAYER_CORE_RADIUS + 8, asteroid.x, asteroid.y, asteroid.r * 0.78)) continue;
 
         spawnExplosion(asteroid.x, asteroid.y, Math.max(0.8, asteroid.r / 30));
         asteroids.splice(i, 1);
@@ -271,12 +247,12 @@ function checkPlayerLaserCollision() {
         let hit = false;
 
         if (gate.orientation === 'vertical') {
-            const nearBeam = Math.abs(player.x - gate.x) < 28;
-            const inBlockedArea = Math.abs(player.y - gate.gapCenter) > halfGap - 18;
+            const nearBeam = Math.abs(player.x - gate.x) < 14;
+            const inBlockedArea = Math.abs(player.y - gate.gapCenter) > halfGap - PLAYER_CORE_RADIUS;
             hit = nearBeam && inBlockedArea;
         } else {
-            const nearBeam = Math.abs(player.y - gate.y) < 28;
-            const inBlockedArea = Math.abs(player.x - gate.gapCenter) > halfGap - 20;
+            const nearBeam = Math.abs(player.y - gate.y) < 14;
+            const inBlockedArea = Math.abs(player.x - gate.gapCenter) > halfGap - PLAYER_CORE_RADIUS;
             hit = nearBeam && inBlockedArea;
         }
 
@@ -384,7 +360,8 @@ export function updateAndDrawHazards(ctx, time = performance.now()) {
         if (!enabled) return;
     }
 
-    const dt = lastTime > 0 ? Math.min((time - lastTime) / 1000, 0.033) : 0.016;
+    // dt kommt aus der Hauptschleife (inkl. Slow-Motion und Hit-Stop)
+    const dt = state.frameDt || 0;
     lastTime = time;
 
     if (!state.hyperspaceJump && !state.stageTransition && state.running && !state.paused) {

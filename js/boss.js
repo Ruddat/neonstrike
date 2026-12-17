@@ -21,7 +21,7 @@ export function startBossWarning() {
     state.bossWarningTimer = 3.2;
     state.screenFlash = 1;
     state.screenShake = 18;
-    audio.playBoss();
+    audio.playBoss(state.stageIndex);
 }
 
 export function updateBoss(dt) {

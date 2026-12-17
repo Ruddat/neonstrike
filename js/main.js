@@ -1,7 +1,7 @@
 import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { applyIngamePolish } from './ingame-polish.js';
-import { initInput, consumePause, consumeFullscreen, touch, getTouchButtons, isMobile } from './input.js';
+import { initInput, consumePause, consumeFullscreen, consumeMute, pollGamepad, gamepad, touch, getTouchButtons, isMobile } from './input.js';
 import { isVertical } from './direction.js';
 import {
     resetPlayer,
@@ -130,6 +130,12 @@ function resetGame() {
     state.nameCursor = 0;
     state.pendingHighscore = null;
 
+    // Graze / Hit-Stop Reset
+    state.grazeCount = 0;
+    state.grazeFlash = 0;
+    state.hitStop = 0;
+    state.frameDt = 0;
+
     state.boss = null;
     state.bossActive = false;
     state.bossWarning = false;
@@ -199,6 +205,15 @@ function loop(time) {
         handleNameEntryInput();
     }
 
+    // Gamepad abfragen (Buttons setzen Pause/Fire/Bomb-Flags)
+    pollGamepad();
+
+    // Sound an/aus (M)
+    if (consumeMute()) {
+        const muted = audio.toggleMute();
+        state.muteToast = { text: muted ? 'SOUND OFF' : 'SOUND ON', timer: 1.4 };
+    }
+
     // Pause-Toggle pruefen
     if (consumePause()) {
         if (state.running && !state.gameOver) {
@@ -213,8 +228,13 @@ function loop(time) {
     const dt = Math.min((time - state.lastTime) / 1000, 0.033);
     state.lastTime = time;
 
+    state.frameDt = 0;
     if (state.running && !state.paused) {
         update(dt);
+    }
+
+    if (state.muteToast && state.muteToast.timer > 0) {
+        state.muteToast.timer -= dt;
     }
 
     render();
@@ -247,6 +267,17 @@ function loop(time) {
 }
 
 function update(dt) {
+    // === HIT-STOP: Spiel friert fuer ein paar Frames ein (Treffer-Wucht) ===
+    if (state.hitStop > 0) {
+        state.hitStop -= dt;
+        if (state.screenFlash > 0) state.screenFlash -= dt * 1.8;
+        return;
+    }
+
+    if (state.grazeFlash > 0) {
+        state.grazeFlash = Math.max(0, state.grazeFlash - dt * 4);
+    }
+
     // === SLOW-MOTION (Boss Finisher) ===
     let effectiveDt = dt;
     if (state.slowMotion) {
@@ -260,6 +291,8 @@ function update(dt) {
             state.slowMotionFactor = 1;
         }
     }
+
+    state.frameDt = effectiveDt;
 
     updateBackground(effectiveDt);
     updatePlayer(effectiveDt);
@@ -565,7 +598,7 @@ function render() {
         drawTouchControls(ctx);
     }
 
-applyIngamePolish(performance.now());
+    drawMuteToast();
 
     ctx.restore();
 }
@@ -1181,6 +1214,24 @@ function drawDirectionChangeOverlay(ctx) {
         }
     }
 
+    ctx.restore();
+}
+
+function drawMuteToast() {
+    const toast = state.muteToast;
+    if (!toast || toast.timer <= 0) return;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, toast.timer * 2);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.8)';
+    ctx.fillRect(CONFIG.width / 2 - 110, CONFIG.height - 90, 220, 44);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+    ctx.strokeRect(CONFIG.width / 2 - 110, CONFIG.height - 90, 220, 44);
+    ctx.fillStyle = '#bae6fd';
+    ctx.font = '900 20px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(toast.text, CONFIG.width / 2, CONFIG.height - 68);
     ctx.restore();
 }
 

@@ -1072,5 +1072,11 @@ export function drawEnemyBullets(ctx) {
         ctx.beginPath();
         ctx.arc(bullet.x, bullet.y, bullet.r, 0, Math.PI * 2);
         ctx.fill();
+
+        // Heller Kern: Kugeln bleiben auch vor bunten Hintergruenden lesbar
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bullet.x, bullet.y, bullet.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
     }
 }
