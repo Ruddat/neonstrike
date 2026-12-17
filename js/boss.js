@@ -455,6 +455,9 @@ function killBoss() {
         return;
     }
 
+    // Roguelite: Nach der Slow-Motion 1 von 3 Upgrades waehlen
+    state.perkPending = true;
+
     // Hyperspace Jump zum naechsten Level starten
     state.hyperspaceJump = true;
     state.hyperspaceTimer = 3.5;

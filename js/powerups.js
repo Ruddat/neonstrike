@@ -5,6 +5,7 @@ import { audio } from './audio.js';
 import { isVertical, isPowerupOutOfBounds } from './direction.js';
 import { getStage } from './stages.js';
 import { getStageModifiers } from './stage-modifiers.js';
+import { magnetRange } from './perks.js';
 
 const TYPES = ['spread', 'plasma', 'rapid', 'shield', 'life', 'railgun', 'weaponUp', 'bomb', 'ionCannon', 'voidBeam'];
 
@@ -79,8 +80,9 @@ export function updatePowerups(dt) {
 
         // Magnet-Effekt: Powerups werden angezogen wenn nah
         const dist = Math.hypot(dx, dy);
-        if (dist < 120) {
-            const pull = (1 - dist / 120) * 320;
+        const range = magnetRange();
+        if (dist < range) {
+            const pull = (1 - dist / range) * (range > 120 ? 520 : 320);
             p.x -= (dx / dist) * pull * dt;
             p.y -= (dy / dist) * pull * dt;
         }

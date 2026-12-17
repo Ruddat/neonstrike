@@ -124,6 +124,33 @@ A proper Amiga-era intro sequence with:
 - Hold **Shift** for **Focus Mode**: 45 % speed and a clearly visible hitbox for threading bullet patterns
 - **Graze**: bullets that fly just past your core give `10 × combo` points and keep your combo alive (counter in the HUD)
 
+### Roguelite Upgrades
+After every boss kill the game pauses and you pick **1 of 3 perks** (keys 1/2/3, arrows + Enter, click/tap or gamepad). Perks last for the whole run, some stack:
+
+| Perk | Effect |
+|------|--------|
+| Begleit-Drohne (×2) | Escort drone that fires along with you |
+| Überladung (×3) | +20 % damage |
+| Schnellfeuer (×3) | +15 % fire rate |
+| Durchschlag (×2) | Shots pierce +1 enemy |
+| Kettenreaktion (×2) | Combo window +50 % |
+| Graze-Lader | Every 20 grazes = 1 bomb fragment |
+| Traktorstrahl | Long-range powerup magnet |
+| Schild-Generator | 6 s shield at every stage start and new life |
+| Veteran | Hits no longer cost a weapon level |
+| Ersatzteile / Volle Ladung | +1 life / refill bombs |
+| Glaskanone | +60 % damage, but −1 life |
+
+Owned perks are shown as icons below the score panel.
+
+### Online Highscores
+- Every run with points gets a name entry (keyboard typing, arrows, tap/click or gamepad; the last name is remembered)
+- Scores go to `api/scores.php` and are shown in three tabs: **Online** (Top 50), **Heute** (Top 20 of the day), **Lokal** (Top 10 on this device)
+- After a run you see your global and daily rank; HI-SCORE in the HUD shows the world record
+- Storage is a plain JSON file in `data/` (file-locked, no database needed). `data/` is blocked via `.htaccess` – on **nginx** add `location /data { deny all; }`
+- Server-side checks: name format, value ranges, a per-level score cap and a 15 s rate limit per IP (stored hashed). A browser game can never be fully cheat-proof
+- Without PHP (opening `index.html` directly) the game falls back to local highscores
+
 ### Game Feel
 - Hit-stop on player hits, heavy kills and bombs
 - Player hits: explosion, shockwave, hit sound and a mercy radius that clears nearby bullets

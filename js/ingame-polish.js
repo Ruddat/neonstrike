@@ -4,6 +4,7 @@ import { getStage } from './stages.js';
 import { isVertical } from './direction.js';
 import { updateAndDrawHazards } from './hazards.js';
 import { applyBossPolish } from './boss-polish.js';
+import { drawPerkBar } from './perks.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas?.getContext('2d');
@@ -317,6 +318,8 @@ function drawCleanHud() {
     drawPanel(CONFIG.width - 250, 18, 206, 68, 0.50);
     label('HI-SCORE', CONFIG.width - 62, 34, 'right', 15);
     value(String(state.highscore || 0).padStart(7, '0'), CONFIG.width - 62, 56, 'right', 20, 'rgba(248,250,252,.9)');
+
+    drawPerkBar(ctx);
 
     // GRAZE-Zaehler (knapp ausgewichene Kugeln)
     const grazeGlow = state.grazeFlash || 0;

@@ -21,6 +21,16 @@ import {
 import { updateCollisions } from './collisions.js';
 import { audio } from './audio.js';
 import { getStage, getScrollDirection } from './stages.js';
+import {
+    resetPerks,
+    openPerkChoice,
+    updatePerkChoice,
+    drawPerkChoice,
+    updateDrones,
+    drawDrones,
+    onStageStart,
+    initPerkInput,
+} from './perks.js';
 import { isVertical as checkVertical } from './direction.js';
 
 import {
@@ -58,7 +68,10 @@ import {
     loadHighscore,
     saveHighscoreIfNeeded,
     addHighscoreEntry,
+    getLastName,
+    rememberName,
 } from './highscore.js';
+import { onlineBoard, fetchOnlineScores, submitOnlineScore } from './online-scores.js';
 
 
 let introActive = true;
@@ -135,6 +148,9 @@ function resetGame() {
     state.grazeFlash = 0;
     state.hitStop = 0;
     state.frameDt = 0;
+
+    // Roguelite-Perks Reset
+    resetPerks();
 
     state.boss = null;
     state.bossActive = false;
@@ -278,6 +294,17 @@ function update(dt) {
         state.grazeFlash = Math.max(0, state.grazeFlash - dt * 4);
     }
 
+    // === PERK-AUSWAHL: Spiel steht, nur Warp-Sterne laufen weiter ===
+    if (state.perkChoice) {
+        updatePerkChoice(dt);
+        if (state.hyperspaceJump) updateWarpStars(dt * 0.25);
+        return;
+    }
+    if (state.perkPending && !state.slowMotion) {
+        openPerkChoice();
+        if (state.perkChoice) return;
+    }
+
     // === SLOW-MOTION (Boss Finisher) ===
     let effectiveDt = dt;
     if (state.slowMotion) {
@@ -296,6 +323,7 @@ function update(dt) {
 
     updateBackground(effectiveDt);
     updatePlayer(effectiveDt);
+    updateDrones(effectiveDt);
     updateBullets(effectiveDt);
 
     // Waehrend Hyperspace-Jump: keine Gegner/Boss/Kollisionen
@@ -407,6 +435,7 @@ function update(dt) {
             state.totalWaves = 5;
             state.waveKills = 0;
             state.waveKillsNeeded = 8 + state.stageIndex;
+            onStageStart();
         }
     }
 
@@ -531,6 +560,7 @@ function render() {
     drawBoss(ctx);
     drawEffects(ctx);
     drawPowerups(ctx);
+    drawDrones(ctx);
     drawPlayer(ctx);
 
     applyIngamePolish(performance.now());
@@ -593,6 +623,9 @@ function render() {
 
     drawFlash();
 
+    // Upgrade-Auswahl nach Boss-Kill (ueber allem ausser Touch-Controls)
+    drawPerkChoice(ctx);
+
     // Touch-Controls zeichnen (nur auf Touch-Geraeten)
     if (touch.active) {
         drawTouchControls(ctx);
@@ -646,10 +679,19 @@ function handleNameEntryInput() {
 // Name entry key handler - set up separately
 let nameEntryKeyListener = null;
 
+const NAME_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+function cycleNameChar(direction) {
+    const current = NAME_ALPHABET.indexOf(state.nameChars[state.nameCursor]);
+    const next = (current + direction + NAME_ALPHABET.length) % NAME_ALPHABET.length;
+    state.nameChars[state.nameCursor] = NAME_ALPHABET[next];
+}
+
 function startNameEntry() {
     state.nameEntry = true;
-    state.nameChars = ['A', 'A', 'A'];
+    state.nameChars = getLastName().split('');
     state.nameCursor = 0;
+    state.nameEntryPad = { x: 0, y: 0, fire: true };
 
     if (nameEntryKeyListener) {
         document.removeEventListener('keydown', nameEntryKeyListener);
@@ -665,31 +707,91 @@ function startNameEntry() {
         e.preventDefault();
 
         if (e.key === 'ArrowUp') {
-            // Increase current letter
-            const code = state.nameChars[state.nameCursor].charCodeAt(0);
-            const next = code >= 90 ? 65 : code + 1;
-            state.nameChars[state.nameCursor] = String.fromCharCode(next);
+            cycleNameChar(1);
         } else if (e.key === 'ArrowDown') {
-            // Decrease current letter
-            const code = state.nameChars[state.nameCursor].charCodeAt(0);
-            const prev = code <= 65 ? 90 : code - 1;
-            state.nameChars[state.nameCursor] = String.fromCharCode(prev);
-        } else if (e.key === 'ArrowLeft') {
+            cycleNameChar(-1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
             state.nameCursor = Math.max(0, state.nameCursor - 1);
         } else if (e.key === 'ArrowRight') {
             state.nameCursor = Math.min(2, state.nameCursor + 1);
         } else if (e.key === 'Enter') {
             confirmNameEntry();
+        } else if (/^[a-z0-9]$/i.test(e.key)) {
+            // Direkt tippen: Buchstabe setzen und weiterspringen
+            state.nameChars[state.nameCursor] = e.key.toUpperCase();
+            state.nameCursor = Math.min(2, state.nameCursor + 1);
         }
     };
 
     document.addEventListener('keydown', nameEntryKeyListener);
 }
 
+// Gamepad-Steuerung der Namenseingabe (flankengesteuert)
+function updateNameEntryGamepad() {
+    const pad = state.nameEntryPad;
+    if (!pad || !gamepad.connected) return;
+    const gx = gamepad.x > 0.5 ? 1 : gamepad.x < -0.5 ? -1 : 0;
+    const gy = gamepad.y > 0.5 ? 1 : gamepad.y < -0.5 ? -1 : 0;
+    if (gx !== pad.x && gx !== 0) state.nameCursor = Math.max(0, Math.min(2, state.nameCursor + gx));
+    if (gy !== pad.y && gy !== 0) cycleNameChar(-gy);
+    if (gamepad.fire && !pad.fire) confirmNameEntry();
+    pad.x = gx;
+    pad.y = gy;
+    pad.fire = gamepad.fire;
+}
+
+// Geometrie der Namensfelder (fuer Zeichnen und Touch/Klick)
+function nameEntryLayout() {
+    const boxWidth = 72;
+    const boxHeight = 80;
+    const gap = 20;
+    const totalWidth = boxWidth * 3 + gap * 2;
+    const startX = CONFIG.width / 2 - totalWidth / 2;
+    const boxY = CONFIG.height / 2 - 20;
+    const okButton = { x: CONFIG.width / 2 - 80, y: boxY + boxHeight + 78, w: 160, h: 48 };
+    return { boxWidth, boxHeight, gap, startX, boxY, okButton };
+}
+
+// Touch/Maus: Feld oben = Buchstabe hoch, unten = runter, OK = bestaetigen
+canvas.addEventListener('pointerdown', (event) => {
+    if (!state.nameEntry) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * CONFIG.width;
+    const y = ((event.clientY - rect.top) / rect.height) * CONFIG.height;
+    const L = nameEntryLayout();
+
+    const ok = L.okButton;
+    if (x >= ok.x && x <= ok.x + ok.w && y >= ok.y && y <= ok.y + ok.h) {
+        confirmNameEntry();
+        return;
+    }
+
+    for (let i = 0; i < 3; i++) {
+        const bx = L.startX + i * (L.boxWidth + L.gap);
+        if (x >= bx && x <= bx + L.boxWidth && y >= L.boxY - 30 && y <= L.boxY + L.boxHeight + 30) {
+            state.nameCursor = i;
+            cycleNameChar(y < L.boxY + L.boxHeight / 2 ? 1 : -1);
+            return;
+        }
+    }
+});
+
 function confirmNameEntry() {
-    if (state.pendingHighscore) {
-        state.pendingHighscore.name = state.nameChars.join('');
-        addHighscoreEntry(state.pendingHighscore);
+    if (!state.nameEntry) return;
+    const entry = state.pendingHighscore;
+    let highlight = null;
+
+    if (entry) {
+        entry.name = state.nameChars.join('');
+        rememberName(entry.name);
+        highlight = { name: entry.name, score: entry.score };
+
+        if (entry.qualifiesLocal) {
+            addHighscoreEntry(entry);
+        }
+
+        // Online einreichen und Tabelle aktualisieren, sobald die Antwort da ist
+        submitOnlineScore(entry).then(() => refreshHighscoreView());
         state.pendingHighscore = null;
     }
     state.nameEntry = false;
@@ -699,8 +801,7 @@ function confirmNameEntry() {
         nameEntryKeyListener = null;
     }
 
-    // Show highscore table
-    showHighscoreTable();
+    showHighscores({ afterGame: true, highlight, tab: 'all' });
 }
 
 function drawNameEntryOverlay() {
@@ -713,9 +814,10 @@ function drawNameEntryOverlay() {
     ctx.textBaseline = 'middle';
 
     // Title
+    const localBest = state.pendingHighscore && state.pendingHighscore.qualifiesLocal;
     ctx.fillStyle = '#facc15';
     ctx.font = '900 48px Arial';
-    ctx.fillText('HIGHSCORE!', CONFIG.width / 2, CONFIG.height / 2 - 120);
+    ctx.fillText(localBest ? 'HIGHSCORE!' : 'ONLINE-RANGLISTE', CONFIG.width / 2, CONFIG.height / 2 - 120);
 
     // Score
     ctx.fillStyle = '#f8fafc';
@@ -723,12 +825,8 @@ function drawNameEntryOverlay() {
     ctx.fillText('SCORE: ' + String(state.score).padStart(7, '0'), CONFIG.width / 2, CONFIG.height / 2 - 70);
 
     // Name entry boxes
-    const boxWidth = 72;
-    const boxHeight = 80;
-    const gap = 20;
-    const totalWidth = boxWidth * 3 + gap * 2;
-    const startX = CONFIG.width / 2 - totalWidth / 2;
-    const boxY = CONFIG.height / 2 - 20;
+    updateNameEntryGamepad();
+    const { boxWidth, boxHeight, gap, startX, boxY, okButton } = nameEntryLayout();
 
     for (let i = 0; i < 3; i++) {
         const bx = startX + i * (boxWidth + gap);
@@ -775,67 +873,160 @@ function drawNameEntryOverlay() {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '700 18px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('Pfeiltasten: Buchstabe waehlen · ENTER: Bestaetigen', CONFIG.width / 2, boxY + boxHeight + 60);
+    ctx.fillText('Tippen oder Pfeiltasten: Name waehlen · ENTER: Bestaetigen', CONFIG.width / 2, boxY + boxHeight + 50);
+
+    // OK-Button (Touch/Maus/Gamepad A)
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.9)';
+    ctx.fillRect(okButton.x, okButton.y, okButton.w, okButton.h);
+    ctx.fillStyle = '#020617';
+    ctx.font = '900 20px Arial';
+    ctx.fillText('OK', CONFIG.width / 2, okButton.y + okButton.h / 2);
 
     ctx.restore();
 }
 
 // ===================== HIGHSCORE TABLE =====================
-function showHighscoreTable() {
-    const tableContainer = document.getElementById('highscoreTable');
-    if (!tableContainer) return;
+// Eine Tabelle mit drei Tabs: Online (alle Zeiten), Heute, Lokal.
+const highscoreView = { open: false, tab: 'all', highlight: null, afterGame: false, timer: null };
 
-    // Build table content
-    let html = '<h2 style="color: #facc15; font-size: 28px; margin: 0 0 16px; letter-spacing: 0.1em;">TOP 10 HIGHSCORES</h2>';
-    html += '<table class="hs-table">';
-    html += '<thead><tr><th>#</th><th>Name</th><th>Score</th><th>Level</th><th>Combo</th><th>Datum</th></tr></thead>';
-    html += '<tbody>';
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[c]);
+}
 
-    if (state.highscores.length === 0) {
-        html += '<tr><td colspan="6" style="padding: 20px; color: #94a3b8;">Noch keine Eintraege</td></tr>';
-    } else {
-        for (let i = 0; i < state.highscores.length; i++) {
-            const entry = state.highscores[i];
-            const isTop = i === 0;
-            const rowClass = isTop ? 'hs-row-top' : '';
-            html += `<tr class="${rowClass}">`;
-            html += `<td class="hs-rank">${i + 1}</td>`;
-            html += `<td class="hs-name">${entry.name || '---'}</td>`;
-            html += `<td class="hs-score">${String(entry.score).padStart(7, '0')}</td>`;
-            html += `<td class="hs-level">${entry.level || '-'}</td>`;
-            html += `<td class="hs-combo">x${entry.combo || 0}</td>`;
-            html += `<td class="hs-date">${entry.date || '-'}</td>`;
-            html += '</tr>';
-        }
+function highscoreRows(entries, showGraze) {
+    if (entries.length === 0) {
+        return `<tr><td colspan="${showGraze ? 7 : 6}" class="hs-empty">Noch keine Eintraege</td></tr>`;
+    }
+    const hl = highscoreView.highlight;
+    let highlighted = false;
+    return entries.map((entry, i) => {
+        const isMine = !highlighted && hl && entry.name === hl.name && entry.score === hl.score;
+        if (isMine) highlighted = true;
+        const classes = [i === 0 ? 'hs-row-top' : '', isMine ? 'hs-row-me' : ''].join(' ').trim();
+        return `<tr class="${classes}">`
+            + `<td class="hs-rank">${i + 1}</td>`
+            + `<td class="hs-name">${escapeHtml(entry.name || '---')}</td>`
+            + `<td class="hs-score">${String(Number(entry.score) || 0).padStart(7, '0')}</td>`
+            + `<td class="hs-level">${escapeHtml(entry.level || '-')}</td>`
+            + `<td class="hs-combo">x${escapeHtml(entry.combo || 0)}</td>`
+            + (showGraze ? `<td class="hs-combo">${escapeHtml(entry.graze || 0)}</td>` : '')
+            + `<td class="hs-date">${escapeHtml(entry.date || '-')}</td>`
+            + '</tr>';
+    }).join('');
+}
+
+function renderHighscoreView() {
+    const container = document.getElementById('highscoreTable');
+    if (!container || !highscoreView.open) return;
+
+    const tab = highscoreView.tab;
+    const online = tab !== 'local';
+    let entries = state.highscores;
+    if (tab === 'all') entries = onlineBoard.all;
+    if (tab === 'today') entries = onlineBoard.today;
+
+    let status = '';
+    if (online && onlineBoard.status === 'loading') status = 'Lade Online-Rangliste …';
+    else if (online && onlineBoard.status === 'offline') status = 'Online-Rangliste nicht erreichbar (Spiel ueber einen Webserver mit PHP starten).';
+    else if (onlineBoard.lastError && highscoreView.afterGame && online) status = 'Eintrag nicht gespeichert: ' + onlineBoard.lastError;
+    else if (highscoreView.afterGame && online && onlineBoard.lastRank) {
+        status = `Dein Platz: #${onlineBoard.lastRank} weltweit · #${onlineBoard.lastRankToday} heute`;
     }
 
-    html += '</tbody></table>';
+    const tabButton = (id, text) => `<button type="button" class="hs-tab${tab === id ? ' is-active' : ''}" data-tab="${id}">${text}</button>`;
 
-    tableContainer.innerHTML = html;
-    tableContainer.classList.remove('is-hidden');
+    container.innerHTML = `
+        <div class="hs-panel">
+            <h2 class="hs-title">${tab === 'local' ? 'TOP 10 · DIESES GERÄT' : tab === 'today' ? 'TOP 20 · HEUTE' : 'TOP 50 · ONLINE'}</h2>
+            <div class="hs-tabs">${tabButton('all', 'Online')}${tabButton('today', 'Heute')}${tabButton('local', 'Lokal')}</div>
+            ${status ? `<p class="hs-status">${escapeHtml(status)}</p>` : ''}
+            <div class="hs-scroll">
+                <table class="hs-table">
+                    <thead><tr><th>#</th><th>Name</th><th>Score</th><th>Level</th><th>Combo</th>${online ? '<th>Graze</th>' : ''}<th>Datum</th></tr></thead>
+                    <tbody>${highscoreRows(entries, online)}</tbody>
+                </table>
+            </div>
+            <p class="hs-hint">${highscoreView.afterGame ? 'ENTER / Klick daneben: weiter' : 'ESC / Klick daneben: schliessen'}</p>
+        </div>`;
 
-    // Hide after a few seconds or on key press
-    const dismissHandler = () => {
-        tableContainer.classList.add('is-hidden');
-        document.removeEventListener('keydown', dismissHandler);
-        document.removeEventListener('click', dismissHandler);
+    const mine = container.querySelector('.hs-row-me');
+    if (mine) mine.scrollIntoView({ block: 'nearest' });
+}
 
-        // Show restart overlay
+function refreshHighscoreView() {
+    renderHighscoreView();
+}
+
+function closeHighscores() {
+    if (!highscoreView.open) return;
+    highscoreView.open = false;
+    clearTimeout(highscoreView.timer);
+    const container = document.getElementById('highscoreTable');
+    if (container) container.classList.add('is-hidden');
+
+    if (highscoreView.afterGame) {
+        // Restart-Overlay zeigen
         overlay.querySelector('.eyebrow').textContent = state.victory ? 'Sieg!' : 'Game Over';
         overlay.querySelector('h1').textContent = String(state.score).padStart(7, '0');
-        overlay.querySelector('.subtitle').textContent = 'Max Combo: x' + state.maxCombo + ' · Druecke Restart';
+        overlay.querySelector('.subtitle').textContent = 'Max Combo: x' + state.maxCombo + ' · Graze: ' + (state.grazeCount || 0) + ' · Druecke Restart';
         startButton.textContent = 'Restart';
         overlay.classList.remove('is-hidden');
 
         audio.stopIngame();
         audio.stopVertical();
         audio.playMenu();
-    };
+    }
+}
 
-    // Auto-dismiss after 8 seconds
-    setTimeout(dismissHandler, 8000);
-    document.addEventListener('keydown', dismissHandler, { once: true });
-    document.addEventListener('click', dismissHandler, { once: true });
+function showHighscores({ afterGame = false, highlight = null, tab = 'all' } = {}) {
+    const container = document.getElementById('highscoreTable');
+    if (!container) return;
+
+    highscoreView.open = true;
+    highscoreView.afterGame = afterGame;
+    highscoreView.highlight = highlight;
+    highscoreView.tab = tab;
+    container.classList.remove('is-hidden');
+
+    if (!afterGame) {
+        fetchOnlineScores().then(refreshHighscoreView);
+    }
+    renderHighscoreView();
+
+    // Nach dem Spiel automatisch weiter (laenger als frueher, damit man die Liste lesen kann)
+    clearTimeout(highscoreView.timer);
+    if (afterGame) {
+        highscoreView.timer = setTimeout(closeHighscores, 20000);
+    }
+}
+
+function initHighscoreView() {
+    const container = document.getElementById('highscoreTable');
+    if (!container) return;
+
+    container.addEventListener('click', (event) => {
+        const tabButton = event.target.closest('.hs-tab');
+        if (tabButton) {
+            highscoreView.tab = tabButton.dataset.tab;
+            renderHighscoreView();
+            if (highscoreView.tab !== 'local' && onlineBoard.status !== 'loading') {
+                fetchOnlineScores().then(refreshHighscoreView);
+            }
+            return;
+        }
+        // Klick ausserhalb des Panels schliesst
+        if (!event.target.closest('.hs-panel')) closeHighscores();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!highscoreView.open || state.nameEntry) return;
+        if (['Enter', 'Escape', 'Space'].includes(event.code)) {
+            event.preventDefault();
+            closeHighscores();
+        }
+    });
 }
 
 // ===================== HYPERSPACE WARP =====================
@@ -1570,6 +1761,7 @@ function showVictory() {
 
 async function boot() {
     initInput(canvas);
+    initPerkInput(canvas);
     audio.init();
     loadHighscore();
 
@@ -1587,23 +1779,15 @@ async function boot() {
     highscoreButton = document.getElementById('highscoreButton');
     if (highscoreButton) {
         highscoreButton.addEventListener('click', () => {
-            showHighscoreTableFromMenu();
+            showHighscores({ tab: 'all' });
         });
     }
 
-    // Victory name entry - listen for Enter key to start name entry
-    document.addEventListener('keydown', (e) => {
-        if (state.victory && !state.nameEntry && !state.gameOver && e.key === 'Enter') {
-            const entry = saveHighscoreIfNeeded();
-            if (entry) {
-                state.pendingHighscore = entry;
-                startNameEntry();
-                requestAnimationFrame(loop);
-            } else {
-                // Just show highscore table
-                showHighscoreTable();
-            }
-        }
+    initHighscoreView();
+    // Online-Highscore fuer das HUD vorladen: HI-SCORE zeigt den Weltrekord
+    fetchOnlineScores().then(() => {
+        const best = onlineBoard.all[0];
+        if (best) state.highscore = Math.max(state.highscore || 0, best.score);
     });
 
     document.addEventListener('click', () => {
@@ -1621,47 +1805,6 @@ async function boot() {
 
     initIntro();
     requestAnimationFrame(introLoop);
-}
-
-function showHighscoreTableFromMenu() {
-    const tableContainer = document.getElementById('highscoreTable');
-    if (!tableContainer) return;
-
-    let html = '<h2 style="color: #facc15; font-size: 28px; margin: 0 0 16px; letter-spacing: 0.1em;">TOP 10 HIGHSCORES</h2>';
-    html += '<table class="hs-table">';
-    html += '<thead><tr><th>#</th><th>Name</th><th>Score</th><th>Level</th><th>Combo</th><th>Datum</th></tr></thead>';
-    html += '<tbody>';
-
-    if (state.highscores.length === 0) {
-        html += '<tr><td colspan="6" style="padding: 20px; color: #94a3b8;">Noch keine Eintraege</td></tr>';
-    } else {
-        for (let i = 0; i < state.highscores.length; i++) {
-            const entry = state.highscores[i];
-            const isTop = i === 0;
-            const rowClass = isTop ? 'hs-row-top' : '';
-            html += `<tr class="${rowClass}">`;
-            html += `<td class="hs-rank">${i + 1}</td>`;
-            html += `<td class="hs-name">${entry.name || '---'}</td>`;
-            html += `<td class="hs-score">${String(entry.score).padStart(7, '0')}</td>`;
-            html += `<td class="hs-level">${entry.level || '-'}</td>`;
-            html += `<td class="hs-combo">x${entry.combo || 0}</td>`;
-            html += `<td class="hs-date">${entry.date || '-'}</td>`;
-            html += '</tr>';
-        }
-    }
-
-    html += '</tbody></table>';
-    html += '<p style="color: #94a3b8; margin-top: 12px; font-size: 14px;">Klicke zum Schliessen</p>';
-
-    tableContainer.innerHTML = html;
-    tableContainer.classList.remove('is-hidden');
-
-    const dismissHandler = () => {
-        tableContainer.classList.add('is-hidden');
-        tableContainer.removeEventListener('click', dismissHandler);
-    };
-
-    tableContainer.addEventListener('click', dismissHandler);
 }
 
 boot();

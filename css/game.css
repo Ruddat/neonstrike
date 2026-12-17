@@ -336,3 +336,86 @@ button {
     border: none;
     box-shadow: none;
 }
+
+/* ===================== HIGHSCORE: TABS / ONLINE ===================== */
+.hs-panel {
+    width: min(640px, 96%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 24px 14px;
+    border: 1px solid rgba(56, 189, 248, .3);
+    border-radius: 18px;
+    background: rgba(2, 6, 23, .78);
+    box-shadow: 0 0 40px rgba(56, 189, 248, .12);
+}
+
+.hs-title {
+    color: #facc15;
+    font-size: 26px;
+    margin: 0 0 12px;
+    letter-spacing: .1em;
+}
+
+.hs-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.hs-tab {
+    min-width: 96px;
+    padding: 8px 14px;
+    border: 1px solid rgba(56, 189, 248, .35);
+    border-radius: 999px;
+    background: rgba(15, 23, 42, .8);
+    color: #94a3b8;
+    font: 800 13px Arial, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.hs-tab.is-active {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #020617;
+    border-color: transparent;
+}
+
+.hs-status {
+    margin: 4px 0 6px;
+    color: #67e8f9;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.hs-scroll {
+    width: 100%;
+    max-height: 46vh;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+}
+
+.hs-scroll .hs-table {
+    width: 100%;
+}
+
+.hs-row-me td {
+    background: rgba(56, 189, 248, .18);
+    color: #67e8f9;
+}
+
+.hs-empty {
+    padding: 20px;
+    color: #94a3b8;
+}
+
+.hs-hint {
+    color: #64748b;
+    font-size: 13px;
+    margin: 10px 0 0;
+}

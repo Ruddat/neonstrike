@@ -8,6 +8,7 @@ import { audio } from './audio.js';
 import { spawnThrustParticle } from './effects.js';
 import { spawnExplosion, spawnShockwave, spawnScorePopup, getGlowSprite, hitStop } from './effects.js';
 import { PLAYER_CORE_RADIUS } from './collisions.js';
+import { applyPerksToNewBullets, fireRateMultiplier } from './perks.js';
 import {
     isVertical,
     playerStartX, playerStartY,
@@ -94,11 +95,15 @@ export function updatePlayer(dt) {
     }
 
     // Feuern: Touch-Button ODER Maus/Keyboard
-    if ((touch.fire || mouse.left || keys.has('Space') || keys.has('KeyJ') || gamepad.fire) && player.cooldown <= 0) {
+    state.playerFiring = touch.fire || mouse.left || keys.has('Space') || keys.has('KeyJ') || gamepad.fire;
+    if (state.playerFiring && player.cooldown <= 0) {
+        const firstNewBullet = state.bullets.length;
         fireBullet();
-        // Overdrive: doppelte Feuerrate
+        applyPerksToNewBullets(firstNewBullet);
+        // Overdrive: doppelte Feuerrate, Perk "Schnellfeuer" senkt den Cooldown
         const overdriveBonus = state.overdrive ? 0.5 : 1;
-        player.cooldown = player.rapidTimer > 0 ? 0.055 * overdriveBonus : 0.12 * overdriveBonus;
+        const baseCooldown = player.rapidTimer > 0 ? 0.055 : 0.12;
+        player.cooldown = baseCooldown * overdriveBonus * fireRateMultiplier();
     }
 
     // Bombe: Touch-Button ODER Maus/Keyboard

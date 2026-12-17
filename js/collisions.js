@@ -4,6 +4,7 @@ import { maybeDropPowerup } from './powerups.js';
 import { damageBoss, startBossWarning } from './boss.js';
 import { spawnExplosion, spawnHitSpark, spawnComboText, spawnScorePopup, spawnShockwave, spawnGrazeSpark, hitStop } from './effects.js';
 import { audio } from './audio.js';
+import { comboWindow, onGraze, onPlayerLostLife, perkLevel } from './perks.js';
 
 // Kleine, faire Hitbox (Shmup-Standard): nur der Cockpit-Kern zaehlt bei Kugeln.
 export const PLAYER_CORE_RADIUS = 9;
@@ -54,7 +55,7 @@ function handlePlayerBulletsVsEnemies() {
                 if (enemy.hp <= 0) {
                     // Combo System
                     state.comboCount++;
-                    state.comboTimer = 2.0; // 2 Sekunden Window
+                    state.comboTimer = comboWindow(); // 2 s, mit Perk laenger
 
                     // Multiplier berechnen
                     if (state.comboCount >= 20) {
@@ -211,10 +212,11 @@ function handleEnemyBulletsVsPlayer() {
                 state.score += grazePoints;
                 state.grazeFlash = 1;
                 if (state.comboTimer > 0) {
-                    state.comboTimer = Math.min(2.0, state.comboTimer + 0.3);
+                    state.comboTimer = Math.min(comboWindow(), state.comboTimer + 0.3);
                 }
                 spawnGrazeSpark(player.x + dx * 0.5, player.y + dy * 0.5);
                 audio.playGraze();
+                onGraze();
             }
         }
     }
@@ -285,8 +287,8 @@ export function damagePlayer() {
     // Gnaden-Radius: Kugeln um den Spieler herum verschwinden
     clearBulletsAround(player.x, player.y, 260);
 
-    // Weapon Downgrade bei Tod
-    if (player.weaponLevel > 1) {
+    // Weapon Downgrade bei Tod (Perk "Veteran" verhindert das)
+    if (player.weaponLevel > 1 && !perkLevel('veteran')) {
         player.weaponLevel--;
     }
 
@@ -294,6 +296,8 @@ export function damagePlayer() {
         player.lives = 0;
         state.gameOver = true;
         state.running = false;
+    } else {
+        onPlayerLostLife();
     }
 }
 
