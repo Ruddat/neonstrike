@@ -180,22 +180,36 @@ Owned perks are shown as icons below the score panel.
 | Button | Action |
 |--------|--------|
 | Left Stick / D-Pad | Move |
-| A / Cross, RT | Fire |
+| A / Cross, RT | Fire · in menus: skip intro / start / restart |
 | B / Circle | Bomb |
 | X / Square | Shield-Bash |
 | LB / RB / LT | Focus Mode |
-| Start | Pause |
+| Start | Pause · in menus: start / restart |
 | Back / Select | Sound on/off |
+
+The whole game works with a gamepad only: intro, start menu, upgrade choice, name entry, highscores and restart (with a short lock after game over so held fire doesn't restart instantly). Keyboard: Space/Enter skips the intro and starts the game.
 
 ### Mobile / Touch
 | Input | Action |
 |-------|--------|
 | Left half of screen (drag) | Virtual joystick |
-| FIRE button (bottom right) | Fire |
-| BOMB button (above fire) | Bomb |
+| — | **Auto-fire** is always on in touch mode |
+| FOKUS button (bottom right, hold) | Focus Mode (slow + hitbox) |
+| BOMB button (above Fokus) | Bomb |
+| BASH button (with shield) | Shield-Bash |
 | PAUSE button (top right) | Pause |
+| ⛶ button (menu) | Fullscreen |
 
-Touch is auto-detected — the game switches to touch mode when a touchscreen is present.
+Touch is auto-detected. The picture always keeps 16:9 (no stretching, black bars instead), menus use the whole screen, and in portrait a hint asks to turn the phone. In touch mode the HUD moves out of the way of the buttons.
+
+### Unterwelt-Spielhalle (finsterkaff.de)
+Embedded in the Spielhalle iframe (`?embed=1`), `js/arcade-bridge.js` reports `start` and `score` via `postMessage`; the website handles login, leaderboard and Taler, so the game's own name entry and online list are switched off there. Build the upload package with:
+
+```
+python tools/build-spielhalle.py
+```
+
+It writes `dist/neon-strike-spielhalle.zip` (with `cover.jpg`, without `api/` and `data/`). Install it in the Unterwelt backend with `php artisan spielhalle:install neon-strike <zip> --title="Neon Strike" --activate` or upload it at `/admin/spielhalle`. Suggested score limits: base 60,000 + 1,500 per second, 5,000 points = 1 Taler.
 
 ---
 

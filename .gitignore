@@ -1,2 +1,5 @@
 # Online-Highscores (Laufzeitdaten)
 data/*.json
+
+# Build fuer die Spielhalle
+dist/

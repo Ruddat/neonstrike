@@ -72,6 +72,7 @@ import {
     rememberName,
 } from './highscore.js';
 import { onlineBoard, fetchOnlineScores, submitOnlineScore } from './online-scores.js';
+import { arcade } from './arcade-bridge.js';
 
 
 let introActive = true;
@@ -126,6 +127,11 @@ export function addBombFragment() {
 }
 
 function resetGame() {
+    // Spielhalle: neuer Lauf (Server startet die Zeitmessung)
+    arcade.start();
+    document.body.classList.add('is-playing');
+    setArcadeResult('', '');
+
     audio.playIngame();
     state.running = true;
     state.paused = false;
@@ -1029,6 +1035,24 @@ function initHighscoreView() {
     });
 }
 
+// ===================== SPIELHALLE: ERGEBNIS =====================
+function setArcadeResult(text, kind) {
+    const el = document.getElementById('arcadeResult');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'arcade-result' + (kind ? ' is-' + kind : '');
+    el.hidden = !text;
+}
+
+function showArcadeResult(result) {
+    if (result.ok) {
+        const message = String(result.message || 'Punkte gespeichert.').replace(/ · /g, ' · ');
+        setArcadeResult(message, result.record ? 'gold' : 'ok');
+    } else {
+        setArcadeResult(result.message || 'Punkte konnten nicht gespeichert werden.', 'bad');
+    }
+}
+
 // ===================== HYPERSPACE WARP =====================
 function initWarpStars() {
     state.warpStars = [];
@@ -1210,7 +1234,7 @@ function drawTouchControls(ctx) {
 
     // === Feuer-Button ===
     const fireGradient = ctx.createRadialGradient(fireBtn.x, fireBtn.y, 0, fireBtn.x, fireBtn.y, fireBtn.r);
-    if (touch.fire) {
+    if (touch.focus) {
         fireGradient.addColorStop(0, 'rgba(249, 115, 22, 0.7)');
         fireGradient.addColorStop(1, 'rgba(249, 115, 22, 0.25)');
     } else {
@@ -1222,17 +1246,19 @@ function drawTouchControls(ctx) {
     ctx.arc(fireBtn.x, fireBtn.y, fireBtn.r, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = touch.fire ? 'rgba(249, 115, 22, 0.8)' : 'rgba(249, 115, 22, 0.4)';
+    ctx.strokeStyle = touch.focus ? 'rgba(249, 115, 22, 0.8)' : 'rgba(249, 115, 22, 0.4)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(fireBtn.x, fireBtn.y, fireBtn.r, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = touch.fire ? '#fff' : 'rgba(249, 115, 22, 0.9)';
+    ctx.fillStyle = touch.focus ? '#fff' : 'rgba(249, 115, 22, 0.9)';
     ctx.font = '900 24px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('FIRE', fireBtn.x, fireBtn.y);
+    ctx.fillText('FOKUS', fireBtn.x, fireBtn.y - 6);
+    ctx.font = '800 11px Arial';
+    ctx.fillText('AUTO-FEUER AN', fireBtn.x, fireBtn.y + 16);
 
     // === Bomben-Button ===
     const bombGradient = ctx.createRadialGradient(bombBtn.x, bombBtn.y, 0, bombBtn.x, bombBtn.y, bombBtn.r);
@@ -1709,7 +1735,12 @@ function drawPauseOverlay() {
 }
 
 function showGameOver() {
-    const entry = saveHighscoreIfNeeded();
+    document.body.classList.remove('is-playing');
+    state.gameOverAt = performance.now();
+    // Spielhalle: Punkte melden. Eingebettet fuehrt die Website die Bestenliste,
+    // daher keine eigene Namenseingabe / Online-Liste.
+    arcade.score(state.score);
+    const entry = arcade.embedded ? null : saveHighscoreIfNeeded();
 
     if (entry) {
         // Score qualifies for top 10 - show name entry
@@ -1734,7 +1765,10 @@ function showGameOver() {
 }
 
 function showVictory() {
-    const entry = saveHighscoreIfNeeded();
+    document.body.classList.remove('is-playing');
+    state.gameOverAt = performance.now();
+    arcade.score(state.score);
+    const entry = arcade.embedded ? null : saveHighscoreIfNeeded();
 
     if (entry) {
         // Score qualifies for top 10 - show name entry
@@ -1784,27 +1818,85 @@ async function boot() {
     }
 
     initHighscoreView();
-    // Online-Highscore fuer das HUD vorladen: HI-SCORE zeigt den Weltrekord
-    fetchOnlineScores().then(() => {
-        const best = onlineBoard.all[0];
-        if (best) state.highscore = Math.max(state.highscore || 0, best.score);
-    });
+
+    if (arcade.embedded) {
+        // In der Spielhalle zeigt die Website Bestenliste und Taler
+        if (highscoreButton) highscoreButton.hidden = true;
+        arcade.onResult(showArcadeResult);
+    } else {
+        // Online-Highscore fuer das HUD vorladen: HI-SCORE zeigt den Weltrekord
+        fetchOnlineScores().then(() => {
+            const best = onlineBoard.all[0];
+            if (best) state.highscore = Math.max(state.highscore || 0, best.score);
+        });
+    }
 
     document.addEventListener('click', () => {
-        if (introActive) {
-            introActive = false;
-            overlay.classList.remove('is-hidden');
-            render();
-            return;
-        }
+        if (skipIntro()) return;
 
-        if (!state.running) {
+        // Menue-Musik nur starten, wenn sie nicht schon laeuft (sonst springt sie bei jedem Klick auf Anfang)
+        if (!state.running && audio.menuMusic && audio.menuMusic.paused) {
             audio.playMenu();
         }
     }, { once: false });
 
+    // Tastatur im Menue: Leertaste/Enter ueberspringt das Intro bzw. startet das Spiel
+    document.addEventListener('keydown', (event) => {
+        if (event.code !== 'Space' && event.code !== 'Enter') return;
+        if (event.repeat || state.running || state.nameEntry || state.perkChoice || highscoreView.open) return;
+        if (event.target && event.target.tagName === 'BUTTON') return; // Button-Fokus loest selbst aus
+        event.preventDefault();
+        if (skipIntro()) {
+            audio.playMenu();
+            return;
+        }
+        if (!overlay.classList.contains('is-hidden') && menuReady()) startButton.click();
+    });
+
     initIntro();
     requestAnimationFrame(introLoop);
+    requestAnimationFrame(menuGamepadLoop);
+}
+
+// Kurze Sperre nach Game Over, damit Dauerfeuer nicht sofort neu startet
+function menuReady() {
+    return performance.now() - (state.gameOverAt || 0) > 1200;
+}
+
+function skipIntro() {
+    if (!introActive) return false;
+    introActive = false;
+    overlay.classList.remove('is-hidden');
+    render();
+    return true;
+}
+
+// ===================== GAMEPAD IM MENUE =====================
+// Im Spiel fragt die Hauptschleife das Gamepad ab. Ausserhalb (Intro, Startmenue, Game Over, Highscores)
+// macht das diese kleine Schleife: A oder Start = weiter / Spiel starten.
+let menuPadPrev = true;
+
+function menuGamepadLoop() {
+    requestAnimationFrame(menuGamepadLoop);
+    if (state.running || state.nameEntry) {
+        menuPadPrev = true;
+        return;
+    }
+
+    pollGamepad();
+    const pressed = gamepad.fire || consumePause();
+    if (!gamepad.connected) return;
+
+    if (pressed && !menuPadPrev) {
+        if (skipIntro()) {
+            audio.playMenu();
+        } else if (highscoreView.open) {
+            closeHighscores();
+        } else if (!overlay.classList.contains('is-hidden') && menuReady()) {
+            startButton.click();
+        }
+    }
+    menuPadPrev = pressed;
 }
 
 boot();

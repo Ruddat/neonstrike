@@ -13,11 +13,11 @@ export const touch = {
     active: false,         // Touch-Modus aktiv (Handy)
     joyX: 0,              // Joystick X (-1 bis 1)
     joyY: 0,              // Joystick Y (-1 bis 1)
-    fire: false,           // Feuer-Button gedrueckt
+    focus: false,          // FOKUS-Button gehalten (auf Touch wird automatisch gefeuert)
     bomb: false,           // Bomben-Button gedrueckt
     shieldBash: false,     // Shield-Bash-Button gedrueckt
     joystickTouchId: null, // Touch-ID des Joystick-Fingers
-    fireTouchId: null,     // Touch-ID des Feuer-Fingers
+    focusTouchId: null,    // Touch-ID des Fokus-Fingers
     bombTouchId: null,     // Touch-ID des Bomben-Fingers
     shieldBashTouchId: null, // Touch-ID des Shield-Bash-Fingers
     joyOriginX: 0,        // Joystick-Ursprung X (Canvas-Koordinaten)
@@ -204,10 +204,10 @@ export function initInput(canvas) {
         if (touch.active) {
             touch.active = false;
             touch.joyActive = false;
-            touch.fire = false;
+            touch.focus = false;
             touch.bomb = false;
             touch.joystickTouchId = null;
-            touch.fireTouchId = null;
+            touch.focusTouchId = null;
             touch.bombTouchId = null;
         }
         const rect = canvas.getBoundingClientRect();
@@ -261,9 +261,9 @@ export function initInput(canvas) {
             }
 
             // Feuer-Button checken
-            if (touch.fireTouchId === null && dist(cx, cy, fireBtn.x, fireBtn.y) < fireBtn.r + 12) {
-                touch.fireTouchId = t.identifier;
-                touch.fire = true;
+            if (touch.focusTouchId === null && dist(cx, cy, fireBtn.x, fireBtn.y) < fireBtn.r + 12) {
+                touch.focusTouchId = t.identifier;
+                touch.focus = true;
                 continue;
             }
 
@@ -337,9 +337,9 @@ export function initInput(canvas) {
                 touch.joyKnobY = touch.joyOriginY;
             }
 
-            if (t.identifier === touch.fireTouchId) {
-                touch.fireTouchId = null;
-                touch.fire = false;
+            if (t.identifier === touch.focusTouchId) {
+                touch.focusTouchId = null;
+                touch.focus = false;
             }
 
             if (t.identifier === touch.bombTouchId) {
@@ -364,9 +364,9 @@ export function initInput(canvas) {
                 touch.joyY = 0;
             }
 
-            if (t.identifier === touch.fireTouchId) {
-                touch.fireTouchId = null;
-                touch.fire = false;
+            if (t.identifier === touch.focusTouchId) {
+                touch.focusTouchId = null;
+                touch.focus = false;
             }
 
             if (t.identifier === touch.bombTouchId) {

@@ -9,6 +9,11 @@
     <meta name="mobile-web-app-app-capable" content="yes">
     <meta name="theme-color" content="#020617">
     <title>Neon Strike</title>
+    <script>
+        // Eingebettet in der Spielhalle (iframe / ?embed=1): eigenes Seiten-Drumherum ausblenden, bevor es aufblitzt
+        try { if (window.self !== window.top || /[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed'); }
+        catch (e) { document.documentElement.classList.add('embed'); }
+    </script>
     <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -22,6 +27,7 @@
                 <p class="subtitle">
                     Katakis-Style Retro-Shooter: Waffen-Upgrades, Combo-System, Formationen, Boss-Fights.
                 </p>
+                <p class="arcade-result" id="arcadeResult" hidden></p>
                 <div class="menu-buttons">
                     <button id="startButton" type="button">Start Game</button>
                     <button id="highscoreButton" type="button" style="margin-top:10px; background: linear-gradient(135deg, #38bdf8, #818cf8);">Highscores</button>
@@ -43,6 +49,8 @@
         <button id="fullscreenBtn" class="fs-btn" type="button" title="Fullscreen (F)">&#x26F6;</button>
 
         <div class="hud-note">Canvas · Browsergame · keine Installation</div>
+
+        <div class="rotate-hint" aria-hidden="true"><span class="rotate-hint-icon">&#x1F4F1;</span> Handy quer halten für das beste Spielgefühl</div>
     </main>
 
     <script type="module" src="js/main.js"></script>

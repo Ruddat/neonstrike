@@ -45,7 +45,7 @@ export function updatePlayer(dt) {
     let dy = 0;
 
     // FOKUS-MODUS (Shift / Gamepad-Schultertaste): langsamer + Hitbox sichtbar
-    player.focus = keys.has('ShiftLeft') || keys.has('ShiftRight') || gamepad.focus;
+    player.focus = keys.has('ShiftLeft') || keys.has('ShiftRight') || gamepad.focus || touch.focus;
     const moveSpeed = player.speed * (player.focus ? 0.45 : 1);
 
     if (gamepad.connected && (gamepad.x !== 0 || gamepad.y !== 0)) {
@@ -95,7 +95,8 @@ export function updatePlayer(dt) {
     }
 
     // Feuern: Touch-Button ODER Maus/Keyboard
-    state.playerFiring = touch.fire || mouse.left || keys.has('Space') || keys.has('KeyJ') || gamepad.fire;
+    // Touch: Auto-Feuer (Dauerdruecken auf dem Handy ist anstrengend)
+    state.playerFiring = touch.active || mouse.left || keys.has('Space') || keys.has('KeyJ') || gamepad.fire;
     if (state.playerFiring && player.cooldown <= 0) {
         const firstNewBullet = state.bullets.length;
         fireBullet();

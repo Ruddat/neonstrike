@@ -5,6 +5,7 @@ import { isVertical } from './direction.js';
 import { updateAndDrawHazards } from './hazards.js';
 import { applyBossPolish } from './boss-polish.js';
 import { drawPerkBar } from './perks.js';
+import { touch } from './input.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas?.getContext('2d');
@@ -297,6 +298,11 @@ function drawCleanHud() {
     label('NEXT', 42, 158, 'left', 12, '#94a3b8');
     segmentBar(92, 160, player.maxBombFragments || 3, player.bombFragments || 0, 18, 10, 5, '#facc15');
 
+    const touchMode = touch.active;
+    // Touch: rechte Panels weichen dem Pause-Knopf aus, untere Panels den Feuer-/Joystick-Knoepfen
+    const rightShift = touchMode ? 80 : 0;
+
+    if (!touchMode) {
     drawPanel(22, CONFIG.height - 116, 300, 82, 0.64);
 
     const weaponLabel = String(player.weaponType || 'laser').toUpperCase();
@@ -304,6 +310,11 @@ function drawCleanHud() {
 
     const wpnColor = player.weaponLevel >= 4 ? '#ef4444' : player.weaponLevel >= 3 ? '#f97316' : '#22c55e';
     segmentBar(42, CONFIG.height - 66, player.maxWeaponLevel || 5, player.weaponLevel || 1, 34, 16, 8, wpnColor);
+    } else {
+        // Kompakte Waffen-Anzeige unter dem Wave-Panel
+        const wpn = String(player.weaponType || 'laser').toUpperCase();
+        label(`${wpn} · LV ${player.weaponLevel}`, CONFIG.width / 2, 72, 'center', 13, '#94a3b8');
+    }
 
     if (!state.bossActive && !state.bossWarning) {
         drawPanel(CONFIG.width / 2 - 98, 16, 196, 48, 0.56);
@@ -315,18 +326,23 @@ function drawCleanHud() {
         ctx.fillRect(CONFIG.width / 2 - 70, 48, 140 * wavePct, 6);
     }
 
-    drawPanel(CONFIG.width - 250, 18, 206, 68, 0.50);
-    label('HI-SCORE', CONFIG.width - 62, 34, 'right', 15);
-    value(String(state.highscore || 0).padStart(7, '0'), CONFIG.width - 62, 56, 'right', 20, 'rgba(248,250,252,.9)');
+    drawPanel(CONFIG.width - 250 - rightShift, 18, 206, 68, 0.50);
+    label('HI-SCORE', CONFIG.width - 62 - rightShift, 34, 'right', 15);
+    value(String(state.highscore || 0).padStart(7, '0'), CONFIG.width - 62 - rightShift, 56, 'right', 20, 'rgba(248,250,252,.9)');
 
     drawPerkBar(ctx);
 
     // GRAZE-Zaehler (knapp ausgewichene Kugeln)
     const grazeGlow = state.grazeFlash || 0;
-    drawPanel(CONFIG.width - 250, 94, 206, 40, 0.50 + grazeGlow * 0.2);
-    label('GRAZE', CONFIG.width - 230, 106, 'left', 13, grazeGlow > 0 ? '#67e8f9' : '#94a3b8');
-    value(String(state.grazeCount || 0).padStart(4, '0'), CONFIG.width - 62, 103, 'right', 18,
+    drawPanel(CONFIG.width - 250 - rightShift, 94, 206, 40, 0.50 + grazeGlow * 0.2);
+    label('GRAZE', CONFIG.width - 230 - rightShift, 106, 'left', 13, grazeGlow > 0 ? '#67e8f9' : '#94a3b8');
+    value(String(state.grazeCount || 0).padStart(4, '0'), CONFIG.width - 62 - rightShift, 103, 'right', 18,
         grazeGlow > 0 ? `rgba(103, 232, 249, ${0.6 + grazeGlow * 0.4})` : 'rgba(248,250,252,.85)');
+
+    if (touchMode) {
+        ctx.restore();
+        return;
+    }
 
     drawPanel(CONFIG.width - 278, CONFIG.height - 118, 234, 82, 0.54);
     label(`LEVEL ${stage.level}/99`, CONFIG.width - 62, CONFIG.height - 98, 'right', 20);
