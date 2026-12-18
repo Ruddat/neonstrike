@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { getStage } from './stages.js';
 import { assets } from './assets.js';
+import { drawUnderworldBackground } from './underworld.js';
 import {
     isVertical,
     bgScrollX, bgScrollY,
@@ -203,6 +204,9 @@ export function drawBackground(ctx) {
     ensureBgCache();
     ctx.drawImage(bgCacheCanvas, 0, 0);
 
+    // === SEKTOR UNTERWELT: Hoehle statt Sterne ===
+    if (drawUnderworldBackground(ctx)) return;
+
     // === SCROLLING BACKGROUND IMAGE (zwischen Gradient und Parallax) ===
     drawScrollingBackgroundImage(ctx, stage);
 
@@ -353,22 +357,22 @@ function drawNebulaClouds(ctx, stage) {
 }
 
 function drawStageDecoration(ctx, stage) {
-    if (stage.id === 1) drawPlanet(ctx, '#38bdf8');
-    if (stage.id === 2) drawAsteroids(ctx);
-    if (stage.id === 3) drawCyberGrid(ctx);
-    if (stage.id === 4) drawStationRuins(ctx);
-    if (stage.id === 5) drawNebula(ctx, '#818cf8');
-    if (stage.id === 6) drawNebula(ctx, '#22c55e');
-    if (stage.id === 7) drawMachineLines(ctx);
-    if (stage.id === 8) drawSolarGlow(ctx);
-    if (stage.id === 9) drawVoid(ctx);
-    if (stage.id === 10) drawCitadel(ctx);
+    if (stage.baseId === 1) drawPlanet(ctx, '#38bdf8');
+    if (stage.baseId === 2) drawAsteroids(ctx);
+    if (stage.baseId === 3) drawCyberGrid(ctx);
+    if (stage.baseId === 4) drawStationRuins(ctx);
+    if (stage.baseId === 5) drawNebula(ctx, '#818cf8');
+    if (stage.baseId === 6) drawNebula(ctx, '#22c55e');
+    if (stage.baseId === 7) drawMachineLines(ctx);
+    if (stage.baseId === 8) drawSolarGlow(ctx);
+    if (stage.baseId === 9) drawVoid(ctx);
+    if (stage.baseId === 10) drawCitadel(ctx);
     // Vertical stages
-    if (stage.id === 11) drawOcean(ctx);
-    if (stage.id === 12) drawIslandBase(ctx);
-    if (stage.id === 13) drawDogfight(ctx);
-    if (stage.id === 14) drawCarrier(ctx);
-    if (stage.id === 15) drawFinalIntercept(ctx);
+    if (stage.baseId === 11) drawOcean(ctx);
+    if (stage.baseId === 12) drawIslandBase(ctx);
+    if (stage.baseId === 13) drawDogfight(ctx);
+    if (stage.baseId === 14) drawCarrier(ctx);
+    if (stage.baseId === 15) drawFinalIntercept(ctx);
 }
 
 function drawPlanet(ctx, color) {
@@ -570,13 +574,13 @@ function drawParallaxObjects(ctx, stage) {
         ctx.save();
         ctx.globalAlpha = obj.layer === 0 ? 0.12 : obj.layer === 1 ? 0.2 : 0.32;
 
-        if (stage.id === 2) {
+        if (stage.baseId === 2) {
             drawAsteroidObject(ctx, obj);
-        } else if (stage.id === 4) {
+        } else if (stage.baseId === 4) {
             drawDebrisObject(ctx, obj);
-        } else if (stage.id === 7 || stage.id === 10) {
+        } else if (stage.baseId === 7 || stage.baseId === 10) {
             drawTechObject(ctx, obj);
-        } else if (stage.id >= 11 && stage.id <= 15) {
+        } else if (stage.baseId >= 11 && stage.baseId <= 15) {
             // Vertical stages: different parallax objects
             drawVerticalParallaxObject(ctx, obj, stage);
         } else {
@@ -639,13 +643,13 @@ function drawTechObject(ctx, obj) {
 
 function drawVerticalParallaxObject(ctx, obj, stage) {
     // Verschiedene Objekte fuer vertikale Level
-    if (stage.id === 11) {
+    if (stage.baseId === 11) {
         // Ozean: Blasen
         ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
         ctx.beginPath();
         ctx.arc(obj.x, obj.y, obj.size * 0.15, 0, Math.PI * 2);
         ctx.fill();
-    } else if (stage.id === 13) {
+    } else if (stage.baseId === 13) {
         // Dogfight: Rauchwolken
         ctx.fillStyle = 'rgba(148, 163, 184, 0.1)';
         ctx.beginPath();

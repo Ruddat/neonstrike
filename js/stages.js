@@ -115,6 +115,80 @@ export const stages = [
             eliteWave: true,
         },
     },
+    // ===================== SEKTOR UNTERWELT (Level 6-8) =====================
+    // Hoehlenflug unter Finsterkaff: Fels als Hindernis, eigene Gefahren (js/underworld.js).
+    // Immer seitwaerts (lockDirection), weil Decke und Boden zum Spiel gehoeren.
+    {
+        id: 101,
+        name: 'Finsterschacht',
+        theme: 'underworld',
+        underworld: { variant: 'shaft', part: 1 },
+        lockDirection: 'horizontal',
+        colors: {
+            top: '#07030f',
+            mid: '#160a2b',
+            bottom: '#05020a',
+            accent: '#c4b5fd',
+        },
+        enemySpeed: 1.18,
+        enemyTypes: ['drone', 'heavy', 'kamikaze'],
+        bossName: 'Schachtwurm',
+        modifiers: {
+            heavyChance: 0.10,
+            sniperChance: 0.02,
+            kamikazeChance: 0.10,
+            powerupChance: 0.26,
+            enemyBulletSpeed: 1.0,
+        },
+    },
+    {
+        id: 102,
+        name: 'Neonstadt Finsterkaff',
+        theme: 'underworld',
+        underworld: { variant: 'city', part: 2 },
+        lockDirection: 'horizontal',
+        colors: {
+            top: '#05030d',
+            mid: '#1a0b2e',
+            bottom: '#2a0a24',
+            accent: '#f0abfc',
+        },
+        enemySpeed: 1.26,
+        enemyTypes: ['drone', 'heavy', 'sniper', 'flanker'],
+        bossName: 'Der Pate',
+        modifiers: {
+            heavyChance: 0.14,
+            sniperChance: 0.12,
+            kamikazeChance: 0.04,
+            derpChance: 0.05,
+            powerupChance: 0.24,
+            enemyBulletSpeed: 1.06,
+        },
+    },
+    {
+        id: 103,
+        name: 'Lavakern',
+        theme: 'underworld',
+        underworld: { variant: 'lava', part: 3 },
+        lockDirection: 'horizontal',
+        colors: {
+            top: '#0c0404',
+            mid: '#2a0b06',
+            bottom: '#3b0d04',
+            accent: '#fdba74',
+        },
+        enemySpeed: 1.32,
+        enemyTypes: ['drone', 'heavy', 'kamikaze'],
+        bossName: 'Lavakönig',
+        modifiers: {
+            heavyChance: 0.18,
+            sniperChance: 0.04,
+            kamikazeChance: 0.14,
+            powerupChance: 0.24,
+            enemyBulletSpeed: 1.08,
+            eliteWave: true,
+        },
+    },
     {
         id: 6,
         name: 'Alien Hive',
@@ -231,7 +305,7 @@ export const stages = [
             miniBoss: true,
         },
     },
-    // ===================== LEVEL 11-15 (Richtung dynamisch via getScrollDirection) =====================
+    // ===================== LEVEL 14-18 (Richtung dynamisch via getScrollDirection) =====================
     {
         id: 11,
         name: 'Pacific Storm',
@@ -317,18 +391,19 @@ export function getScrollDirection(level) {
 
 export function getStage(index) {
     const base = stages[index % stages.length];
-    const cycle = Math.floor(index / stages.length); // 0 for first 15, 1 for 16-30, etc.
+    const cycle = Math.floor(index / stages.length); // 0 fuer den ersten Durchlauf, 1 fuer den zweiten usw.
     const level = index + 1;
 
     // Progressive difficulty: each cycle makes enemies faster and tougher
     const speedBonus = cycle * 0.3;
     const hpBonus = cycle * 2;
 
-    // Scroll-Richtung alle 5 Level wechseln
-    const scrollDirection = getScrollDirection(level);
+    // Scroll-Richtung alle 5 Level wechseln (Hoehlen-Level sind immer seitwaerts)
+    const scrollDirection = base.lockDirection || getScrollDirection(level);
 
     return {
         ...base,
+        baseId: base.id,      // Stage-Vorlage (fuer Deko), unabhaengig von der Levelnummer
         id: level,
         level: level,
         name: cycle > 0 ? base.name + ' +' + (cycle + 1) : base.name,

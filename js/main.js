@@ -73,6 +73,7 @@ import {
 } from './highscore.js';
 import { onlineBoard, fetchOnlineScores, submitOnlineScore } from './online-scores.js';
 import { arcade } from './arcade-bridge.js';
+import { updateUnderworld, drawUnderworldForeground } from './underworld.js';
 
 
 let introActive = true;
@@ -339,6 +340,9 @@ function update(dt) {
         updateCollisions();
     }
 
+    // Sektor Unterwelt: Fels scrollt immer, Gefahren/Kollisionen nur im Spiel
+    updateUnderworld(effectiveDt);
+
     updatePowerups(effectiveDt);
     updateEffects(effectiveDt);
 
@@ -530,8 +534,15 @@ function render() {
             ctx.font = '800 28px Arial';
             ctx.fillText(stage.name.toUpperCase(), CONFIG.width / 2, CONFIG.height / 2 + 30);
 
-            // Scroll-Modus Anzeige bei vertikalen Levels
-            if (stage.scrollDirection === 'vertical') {
+            // Sektor Unterwelt
+            if (stage.theme === 'underworld') {
+                ctx.fillStyle = 'rgba(236, 72, 153, 0.3)';
+                ctx.font = '800 22px Arial';
+                ctx.fillText('SEKTOR UNTERWELT · ' + (stage.underworld?.part || 1) + ' / 3', CONFIG.width / 2, CONFIG.height / 2 + 65);
+                ctx.fillStyle = '#f472b6';
+                ctx.font = '800 20px Arial';
+                ctx.fillText('SEKTOR UNTERWELT · ' + (stage.underworld?.part || 1) + ' / 3', CONFIG.width / 2, CONFIG.height / 2 + 65);
+            } else if (stage.scrollDirection === 'vertical') {
                 ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
                 ctx.font = '800 22px Arial';
                 ctx.fillText('VERTICAL SCROLL — 1945 STYLE', CONFIG.width / 2, CONFIG.height / 2 + 65);
@@ -564,6 +575,7 @@ function render() {
     drawEnemyBullets(ctx);
     drawEnemies(ctx);
     drawBoss(ctx);
+    drawUnderworldForeground(ctx);
     drawEffects(ctx);
     drawPowerups(ctx);
     drawDrones(ctx);

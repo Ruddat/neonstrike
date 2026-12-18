@@ -79,8 +79,8 @@ When a boss goes down, the screen explodes into a **3.5-second hyperspace warp t
 - **Bomb Fragments**: Collect 3 fragments from drops or combo rewards = 1 new bomb
 - Guaranteed bomb drop after every boss kill
 
-### 10 Stages
-Each stage has a unique parallax background, color palette, and boss:
+### 18 Stages
+Each stage has its own background, color palette and boss. Scroll direction switches every 5 levels (side-scroller / vertical); the Unterwelt caves are always side-scrolling:
 
 | Stage | Name | Boss |
 |-------|------|------|
@@ -89,13 +89,30 @@ Each stage has a unique parallax background, color palette, and boss:
 | 3 | Cyber Grid | Neon Overlord |
 | 4 | Ruined Station | Station Warden |
 | 5 | Nebula Rift | Mist Serpent |
-| 6 | Alien Hive | Hive Queen |
-| 7 | Machine Core | Core Sentinel |
-| 8 | Solar Inferno | Solar Reaper |
-| 9 | Void Sector | Void Phantom |
-| 10 | Omega Citadel | Omega Prime |
+| 6 | Finsterschacht *(Unterwelt)* | Schachtwurm |
+| 7 | Neonstadt Finsterkaff *(Unterwelt)* | Der Pate |
+| 8 | Lavakern *(Unterwelt)* | Lavakönig |
+| 9 | Alien Hive | Hive Mother |
+| 10 | Neon Crossfire | Crossfire Array |
+| 11 | Meteor Belt | Meteor Harvester |
+| 12 | Suicide Run | Redline Butcher |
+| 13 | War Core | War Core Prime |
+| 14 | Pacific Storm | Yamato Core |
+| 15 | Island Fortress | Bunker Kaiser |
+| 16 | Dogfight Alley | Ace Phantom |
+| 17 | Carrier Assault | Leviathan |
+| 18 | Final Intercept | Project 1945 |
 
-Stages loop with increasing difficulty after Stage 10.
+After stage 18 the stages loop with more speed, HP and boss health up to level 99.
+
+### Sektor Unterwelt (Level 6-8)
+A cave run under Finsterkaff with real terrain: rock ceiling and floor scroll by and cost a life on contact. Enemies stay inside the cave, and the cave opens up into an arena for the boss.
+
+- **Finsterschacht**: falling stalactites with a warning line (shoot them for points)
+- **Neonstadt Finsterkaff**: underground neon skyline (FINSTERKAFF, TAXI, CLUB, PIXELGRUBE ...) with neon rain
+- **Lavakern**: the floor is lava; lava geysers bubble up as a warning before they erupt
+
+Code: `js/underworld.js` (terrain, hazards, backgrounds); stages marked with `theme: 'underworld'` in `js/stages.js`.
 
 ### Powerup System
 Powerups drift across the screen and are **magnetically attracted** to the player when nearby:
