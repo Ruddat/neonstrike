@@ -13,6 +13,7 @@ export const stages = [
         enemySpeed: 1,
         enemyTypes: ['drone'],
         bossName: 'Dread Cruiser',
+        bossType: 'cruiser',
         modifiers: {
             heavyChance: 0.00,
             sniperChance: 0.00,
@@ -36,6 +37,9 @@ export const stages = [
         enemySpeed: 1.12,
         enemyTypes: ['drone', 'heavy'],
         bossName: 'Titan Miner',
+        bossType: 'miner',
+        bossColor: '#f59e0b',
+        bossAccent: '#fde68a',
         modifiers: {
             heavyChance: 0.22,
             sniperChance: 0.02,
@@ -60,6 +64,9 @@ export const stages = [
         enemySpeed: 1.2,
         enemyTypes: ['drone', 'heavy'],
         bossName: 'Neon Overlord',
+        bossType: 'core',
+        bossColor: '#22d3ee',
+        bossAccent: '#f0abfc',
         modifiers: {
             heavyChance: 0.12,
             sniperChance: 0.04,
@@ -84,6 +91,9 @@ export const stages = [
         enemySpeed: 1.28,
         enemyTypes: ['drone', 'heavy'],
         bossName: 'Station Warden',
+        bossType: 'array',
+        bossColor: '#2dd4bf',
+        bossAccent: '#fef08a',
         modifiers: {
             heavyChance: 0.18,
             sniperChance: 0.06,
@@ -106,6 +116,9 @@ export const stages = [
         enemySpeed: 1.36,
         enemyTypes: ['drone', 'heavy'],
         bossName: 'Mist Serpent',
+        bossType: 'serpent',
+        bossColor: '#a855f7',
+        bossAccent: '#f0abfc',
         modifiers: {
             heavyChance: 0.14,
             sniperChance: 0.05,
@@ -133,6 +146,9 @@ export const stages = [
         enemySpeed: 1.18,
         enemyTypes: ['drone', 'heavy', 'kamikaze'],
         bossName: 'Schachtwurm',
+        bossType: 'serpent',
+        bossColor: '#fb923c',
+        bossAccent: '#fde68a',
         modifiers: {
             heavyChance: 0.10,
             sniperChance: 0.02,
@@ -156,6 +172,9 @@ export const stages = [
         enemySpeed: 1.26,
         enemyTypes: ['drone', 'heavy', 'sniper', 'flanker'],
         bossName: 'Der Pate',
+        bossType: 'ace',
+        bossColor: '#facc15',
+        bossAccent: '#f472b6',
         modifiers: {
             heavyChance: 0.14,
             sniperChance: 0.12,
@@ -180,6 +199,9 @@ export const stages = [
         enemySpeed: 1.32,
         enemyTypes: ['drone', 'heavy', 'kamikaze'],
         bossName: 'Lavakönig',
+        bossType: 'core',
+        bossColor: '#f97316',
+        bossAccent: '#fde047',
         modifiers: {
             heavyChance: 0.18,
             sniperChance: 0.04,
@@ -203,6 +225,9 @@ export const stages = [
         enemySpeed: 1.15,
         enemyTypes: ['drone', 'heavy', 'kamikaze'],
         bossName: 'Hive Mother',
+        bossType: 'hive',
+        bossColor: '#84cc16',
+        bossAccent: '#fef08a',
         modifiers: {
             heavyChance: 0.12,
             sniperChance: 0.03,
@@ -226,6 +251,9 @@ export const stages = [
         enemySpeed: 1.32,
         enemyTypes: ['drone', 'heavy', 'sniper'],
         bossName: 'Crossfire Array',
+        bossType: 'array',
+        bossColor: '#ec4899',
+        bossAccent: '#67e8f9',
         modifiers: {
             heavyChance: 0.14,
             sniperChance: 0.16,
@@ -248,6 +276,9 @@ export const stages = [
         enemySpeed: 1.22,
         enemyTypes: ['drone', 'heavy'],
         bossName: 'Meteor Harvester',
+        bossType: 'miner',
+        bossColor: '#60a5fa',
+        bossAccent: '#e0f2fe',
         modifiers: {
             heavyChance: 0.16,
             sniperChance: 0.05,
@@ -272,6 +303,9 @@ export const stages = [
         enemySpeed: 1.38,
         enemyTypes: ['drone', 'heavy', 'kamikaze'],
         bossName: 'Redline Butcher',
+        bossType: 'ace',
+        bossColor: '#ef4444',
+        bossAccent: '#fecaca',
         modifiers: {
             heavyChance: 0.10,
             sniperChance: 0.03,
@@ -295,6 +329,9 @@ export const stages = [
         enemySpeed: 1.45,
         enemyTypes: ['drone', 'heavy', 'sniper', 'kamikaze'],
         bossName: 'War Core Prime',
+        bossType: 'core',
+        bossColor: '#ef4444',
+        bossAccent: '#fde68a',
         modifiers: {
             heavyChance: 0.25,
             sniperChance: 0.12,
@@ -320,6 +357,9 @@ export const stages = [
         enemySpeed: 1.0,
         enemyTypes: ['drone', 'heavy'],
         bossName: 'Yamato Core',
+        bossType: 'cruiser',
+        bossColor: '#38bdf8',
+        bossAccent: '#e0f2fe',
     },
     {
         id: 12,
@@ -335,6 +375,9 @@ export const stages = [
         enemySpeed: 1.12,
         enemyTypes: ['drone', 'heavy', 'sniper'],
         bossName: 'Bunker Kaiser',
+        bossType: 'array',
+        bossColor: '#a3e635',
+        bossAccent: '#fde68a',
     },
     {
         id: 13,
@@ -350,6 +393,9 @@ export const stages = [
         enemySpeed: 1.25,
         enemyTypes: ['drone', 'heavy', 'kamikaze'],
         bossName: 'Ace Phantom',
+        bossType: 'ace',
+        bossColor: '#e2e8f0',
+        bossAccent: '#67e8f9',
     },
     {
         id: 14,
@@ -365,6 +411,9 @@ export const stages = [
         enemySpeed: 1.4,
         enemyTypes: ['drone', 'heavy', 'flanker'],
         bossName: 'Leviathan',
+        bossType: 'hive',
+        bossColor: '#0ea5e9',
+        bossAccent: '#a5f3fc',
     },
     {
         id: 15,
@@ -380,6 +429,7 @@ export const stages = [
         enemySpeed: 1.6,
         enemyTypes: ['drone', 'heavy', 'kamikaze', 'sniper'],
         bossName: 'Project 1945',
+        bossType: 'dreadnought',
     },
 ];
 

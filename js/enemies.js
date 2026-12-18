@@ -1035,7 +1035,23 @@ function drawDrunk(ctx, enemy) {
 export function drawEnemyBullets(ctx) {
     for (const bullet of state.enemyBullets) {
         // Glow via groesserer semi-transparenter Kreis statt shadowBlur
-        if (bullet.homing) {
+        if (bullet.tint) {
+            // Boss-Kugeln in der Farbe ihres Bosses
+            ctx.fillStyle = `rgba(${bullet.tint}, ${bullet.homing ? 0.3 : 0.2})`;
+            ctx.beginPath();
+            ctx.arc(bullet.x, bullet.y, bullet.r * (bullet.split ? 2.4 : 2), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgb(${bullet.tint})`;
+            if (bullet.split) {
+                // Platzt gleich: pulsierender Ring als Warnung
+                const k = Math.max(0, Math.min(1, 1 - bullet.split.t));
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + k * 0.6})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.r + 4 + k * 8, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        } else if (bullet.homing) {
             ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
             ctx.beginPath();
             ctx.arc(bullet.x, bullet.y, bullet.r * 2, 0, Math.PI * 2);

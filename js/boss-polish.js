@@ -1,6 +1,8 @@
 import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { isVertical } from './direction.js';
+import { getStage } from './stages.js';
+import { getBossType } from './boss-types.js';
 
 let seenBoss = null;
 let lastBossHp = 0;
@@ -118,7 +120,8 @@ function drawBossHitFlash(ctx, boss, time) {
     if (!boss || bossHitFlash <= 0) return;
 
     const pulse = 0.5 + Math.sin(time * 0.035) * 0.5;
-    const alpha = Math.min(0.72, bossHitFlash * 0.55);
+    // Dezent halten, damit der Boss selbst sichtbar bleibt
+    const alpha = Math.min(0.22, bossHitFlash * 0.16);
     const scale = 1 + bossHitPulse * 0.16;
     const color = phaseColor(boss.phase);
 
@@ -128,7 +131,7 @@ function drawBossHitFlash(ctx, boss, time) {
 
     ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
     ctx.beginPath();
-    ctx.ellipse(0, 0, boss.w * 1.05 * scale, boss.h * 0.88 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, boss.w * 0.62 * scale, boss.h * 0.6 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = boss.phase >= 3
@@ -136,7 +139,7 @@ function drawBossHitFlash(ctx, boss, time) {
         : `rgba(249, 115, 22, ${Math.min(0.9, bossHitFlash)})`;
     ctx.lineWidth = 4 + pulse * 2;
     ctx.beginPath();
-    ctx.ellipse(0, 0, boss.w * 1.12 * scale, boss.h * 0.94 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, boss.w * 0.7 * scale, boss.h * 0.66 * scale, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.strokeStyle = color;
@@ -255,13 +258,24 @@ function drawBossWarningV2(ctx, time) {
     ctx.fillStyle = blink ? '#ef4444' : '#facc15';
     ctx.fillText('WARNING', CONFIG.width / 2, CONFIG.height / 2 - 52);
 
+    const stage = getStage(state.stageIndex);
+    const type = getBossType(stage);
+
     ctx.font = '900 34px Arial';
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText('BOSS INCOMING', CONFIG.width / 2, CONFIG.height / 2 + 10);
+    ctx.fillText((stage.bossName || 'BOSS').toUpperCase(), CONFIG.width / 2, CONFIG.height / 2 + 10);
 
-    ctx.font = '900 20px Arial';
+    ctx.font = '900 18px Arial';
+    ctx.fillStyle = stage.bossColor || type.color;
+    ctx.fillText(type.title, CONFIG.width / 2, CONFIG.height / 2 + 46);
+
+    ctx.font = '800 20px Arial';
     ctx.fillStyle = '#bae6fd';
-    ctx.fillText(`LOCKING TARGET  ${timer.toFixed(1)}s`, CONFIG.width / 2, CONFIG.height / 2 + 52);
+    ctx.fillText(`TIPP: ${type.hint}`, CONFIG.width / 2, CONFIG.height / 2 + 84);
+
+    ctx.font = '800 14px Arial';
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.6)';
+    ctx.fillText(`ANKUNFT IN ${timer.toFixed(1)}s`, CONFIG.width / 2, CONFIG.height / 2 + 116);
 
     ctx.restore();
 }

@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { clamp } from './utils.js';
 import { maybeDropPowerup } from './powerups.js';
-import { damageBoss, startBossWarning } from './boss.js';
+import { startBossWarning, getBossHitboxes, bossBlocksBullet, hitBossBox } from './boss.js';
 import { spawnExplosion, spawnHitSpark, spawnComboText, spawnScorePopup, spawnShockwave, spawnGrazeSpark, hitStop } from './effects.js';
 import { audio } from './audio.js';
 import { comboWindow, onGraze, onPlayerLostLife, perkLevel } from './perks.js';
@@ -225,28 +225,28 @@ function handleEnemyBulletsVsPlayer() {
 function handlePlayerBulletsVsBoss() {
     if (!state.boss) return;
 
-    const boss = state.boss;
+    const boxes = getBossHitboxes();
 
     for (let j = state.bullets.length - 1; j >= 0; j--) {
+        if (!state.boss) return;
         const bullet = state.bullets[j];
 
-        if (
-            circleRect(
-                bullet.x,
-                bullet.y,
-                bullet.r,
-                boss.x - boss.w / 2,
-                boss.y - boss.h / 2,
-                boss.w,
-                boss.h
-            )
-        ) {
+        // Schild-Knoten fangen Kugeln ab
+        if (bossBlocksBullet(bullet)) {
+            state.bullets.splice(j, 1);
+            continue;
+        }
+
+        for (const box of boxes) {
+            if (box.part && box.part.dead) continue;
+            if (!circleRect(bullet.x, bullet.y, bullet.r, box.x, box.y, box.w, box.h)) continue;
             if (bullet.pierce && bullet.pierce > 0) {
                 bullet.pierce--;
             } else {
                 state.bullets.splice(j, 1);
             }
-            damageBoss(bullet.damage);
+            hitBossBox(box, bullet.damage);
+            break;
         }
     }
 }

@@ -61,14 +61,24 @@ Enemies don't just trickle in — they arrive in coordinated formations:
 - **Flanker** — High-speed vertical weaving
 - **Sniper** — Aimed shots directly at the player
 
-### 3-Phase Boss Fights
-After enough kills per stage (starts at 25, scales +3 per stage, max 45), a boss appears:
+### Boss Fights: 7 Boss Types
+After enough kills per stage (starts at 25, scales +3 per stage, max 45), a boss appears. The warning screen shows its name, its type and a tip. Every boss type has its own look, movement, attacks and mechanic:
 
-- **Phase 1** — Gentle movement, fan shots and aimed bursts
-- **Phase 2** — Target tracking, ring/spiral bullet patterns, spawns minions
-- **Phase 3** — Aggressive pursuit, homing missiles, double ring attacks, cross patterns
+| Type | Mechanic |
+|------|----------|
+| **Schlachtkreuzer** | Classic bullet patterns; in phase 3 a main cannon laser with a warning line |
+| **Bohr-Titan** | Throws boulders that burst into fragments, rams forward with its drill (red warning stripe) |
+| **Wächter-Kern** | Eye behind 8 rotating shield nodes that absorb shots (they respawn after 7 s); aimed and sweeping lasers |
+| **Waffen-Plattform** | Two destructible gun turrets with laser beams; destroying one deals bonus damage and stuns the boss |
+| **Neon-Wurm** | A chain of segments that fire sideways; the head is the weak spot (x1.5 damage, body x0.6) and lunges at you |
+| **Flieger-Ass** | Small and fast, homing missiles, dives across the screen along a warning stripe |
+| **Brut-Mutter** | Eggs that burst into bullet rings, curving acid streams, spawns brood minions |
+| **Finales Flaggschiff** | The last boss mixes attacks from all the others |
 
-Boss HP scales with stage progression. Minions respawn during Phases 2 and 3.
+- **3 phases** per boss (at 66 % and 33 % HP), each with its own attack set. Attacks are picked at random, never the same one twice in a row
+- Lasers, dives and boulders are always announced: warning line, warning stripe or a pulsing ring before something bursts
+- Touching a boss costs a life
+- Boss HP scales with stage progression; from the second loop on, bosses also attack faster. Minions respawn during Phases 2 and 3
 
 ### Hyperspace Jump
 When a boss goes down, the screen explodes into a **3.5-second hyperspace warp transition** — 150 streaking stars, central glow, tunnel vignette, and a white flash before arriving at the next stage.
@@ -82,26 +92,26 @@ When a boss goes down, the screen explodes into a **3.5-second hyperspace warp t
 ### 18 Stages
 Each stage has its own background, color palette and boss. Scroll direction switches every 5 levels (side-scroller / vertical); the Unterwelt caves are always side-scrolling:
 
-| Stage | Name | Boss |
-|-------|------|------|
-| 1 | Orbital Frontier | Dread Cruiser |
-| 2 | Asteroid Graveyard | Titan Miner |
-| 3 | Cyber Grid | Neon Overlord |
-| 4 | Ruined Station | Station Warden |
-| 5 | Nebula Rift | Mist Serpent |
-| 6 | Finsterschacht *(Unterwelt)* | Schachtwurm |
-| 7 | Neonstadt Finsterkaff *(Unterwelt)* | Der Pate |
-| 8 | Lavakern *(Unterwelt)* | Lavakönig |
-| 9 | Alien Hive | Hive Mother |
-| 10 | Neon Crossfire | Crossfire Array |
-| 11 | Meteor Belt | Meteor Harvester |
-| 12 | Suicide Run | Redline Butcher |
-| 13 | War Core | War Core Prime |
-| 14 | Pacific Storm | Yamato Core |
-| 15 | Island Fortress | Bunker Kaiser |
-| 16 | Dogfight Alley | Ace Phantom |
-| 17 | Carrier Assault | Leviathan |
-| 18 | Final Intercept | Project 1945 |
+| Stage | Name | Boss | Boss type |
+|-------|------|------|-----------|
+| 1 | Orbital Frontier | Dread Cruiser | Schlachtkreuzer |
+| 2 | Asteroid Graveyard | Titan Miner | Bohr-Titan |
+| 3 | Cyber Grid | Neon Overlord | Wächter-Kern |
+| 4 | Ruined Station | Station Warden | Waffen-Plattform |
+| 5 | Nebula Rift | Mist Serpent | Neon-Wurm |
+| 6 | Finsterschacht *(Unterwelt)* | Schachtwurm | Neon-Wurm |
+| 7 | Neonstadt Finsterkaff *(Unterwelt)* | Der Pate | Flieger-Ass |
+| 8 | Lavakern *(Unterwelt)* | Lavakönig | Wächter-Kern |
+| 9 | Alien Hive | Hive Mother | Brut-Mutter |
+| 10 | Neon Crossfire | Crossfire Array | Waffen-Plattform |
+| 11 | Meteor Belt | Meteor Harvester | Bohr-Titan |
+| 12 | Suicide Run | Redline Butcher | Flieger-Ass |
+| 13 | War Core | War Core Prime | Wächter-Kern |
+| 14 | Pacific Storm | Yamato Core | Schlachtkreuzer |
+| 15 | Island Fortress | Bunker Kaiser | Waffen-Plattform |
+| 16 | Dogfight Alley | Ace Phantom | Flieger-Ass |
+| 17 | Carrier Assault | Leviathan | Brut-Mutter |
+| 18 | Final Intercept | Project 1945 | Finales Flaggschiff |
 
 After stage 18 the stages loop with more speed, HP and boss health up to level 99.
 
@@ -245,12 +255,13 @@ neonstrike/
 │   ├── state.js            # Global game state (player, enemies, bullets, particles)
 │   ├── player.js           # Player movement, weapons, bombs, bullet rendering
 │   ├── enemies.js          # Enemy types, formations, AI, spawning
-│   ├── boss.js             # Boss phases, patterns, minions, kill sequence
+│   ├── boss.js             # Boss spawn, phases, hit zones, minions, kill sequence
+│   ├── boss-types.js       # 7 boss types: look, movement, attacks, lasers, mechanics
 │   ├── collisions.js       # Collision detection, combo system, damage handling
 │   ├── effects.js          # Particle system (explosions, debris, thrust, sparks, combo text)
 │   ├── background.js       # Multi-layer parallax stars, nebula clouds, stage decorations
 │   ├── powerups.js         # Powerup drops, magnet pickup, timed effects
-│   ├── stages.js           # 10 stage definitions (colors, enemy speed, boss names)
+│   ├── stages.js           # 18 stage definitions (colors, enemy speed, boss name and type)
 │   ├── input.js            # Keyboard, mouse, touch input, virtual joystick
 │   ├── audio.js            # Music and SFX management
 │   ├── assets.js           # Sprite/image loader
@@ -269,7 +280,7 @@ neonstrike/
 4. **Boss HUD** — Warning text, HP bar with phase indicator
 5. **Bullets** — Player and enemy projectiles
 6. **Enemies** — Type-specific rendering with glow effects
-7. **Boss** — Multi-phase sprite animation with damage flash
+7. **Boss** — Boss type drawing, warning stripes and lasers
 8. **Effects** — Particle system (explosions, debris, thrust, sparks, combo text)
 9. **Powerups** — Rotating diamond pickups with pulsing glow
 10. **Player** — Ship sprite with shield and weapon-level glow
